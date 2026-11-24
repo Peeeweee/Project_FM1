@@ -12,7 +12,7 @@ Double-click **Start.cmd** in this folder. Python 3.10+ is required; no npm inst
 
 - **Home:** three direct paths and optional connection help.
 - **Studio:** live USB MIDI notes and activity, editable note takes, saved note projects, MIDI export, audio recording, waveform trim and WAV export.
-- **Firmware:** 30 seed entries and 30 credited local previews; beginner detail views; saved packages; optional GitHub release lookup. Browsing/downloading never flashes the FM1.
+- **Firmware:** 30 seed entries and 30 credited local previews; verified package downloads for 27 entries, creator download pages for the other three, saved packages, and optional GitHub release lookup. Browsing/downloading never flashes the FM1.
 - **Backups:** original stock .syx copy plus supported V14/V15 sound capture, a handoff to SLOOP's project/sample backup tool, and a verified local recovery package for a matching reviewed firmware version.
 
 ## Minimal layout
@@ -57,9 +57,10 @@ With stock V14/V15 identified, an intact full capture offers Restore A/B/C/D. Af
 
 ## Firmware catalog, downloads and offline installs
 
-The catalog starts with 30 instruments, a search field and category filter. Cards show credited preview images, creator, version and install/save status. New projects include FoMni-1, BB1, sloopDX, GHOULBOX, ChoralRoot, Hortator, FiMba-1, zp12, OberVave and Jangada. Details show a compact image/action split. The Install here filter selects the three supported firmware families; all four builds are in Saved after caching. Other projects link to their maintainers' installers when available. **Links & releases → Check releases** fetches the latest numbered GitHub release and offers its `.fwsc` assets. Add another public GitHub `owner/repository` to extend your personal catalog. Entries without numbered releases retain their maintainer link. Rate limits and connection failures leave already cached data usable.
+The catalog starts with 30 instruments, a search field and category filter. Cards show credited preview images, creator, version and download/install status. The Install here filter selects the three supported firmware families. Downloadable `.fwsc` choices are pinned for 27 entries: 23 from the Firmware Hub catalog, three creator GitHub releases, and official M-VAVE V16. Each listed file has a size, SHA-256 and FM-1 product identity; the app checks these before saving. These checks prove the fetched bytes match the catalog snapshot, not that the code is safe or compatible with a particular installed firmware. FM1 Open, Araminta and Moondaw use their creator pages because no standalone verified package is listed here. **Update downloads** checks the Firmware Hub for newer packages. **Links & releases → Check releases** fetches the latest numbered GitHub release and offers its `.fwsc` assets. Add another public GitHub `owner/repository` to extend your personal catalog. Rate limits and connection failures leave already cached data usable.
 
-- **Save to laptop** fetches the selected package through the local server, checks any published SHA-256, and stores it in `data/firmwares` with metadata and a recomputed hash. It never sends MIDI.
+- **Save offline** fetches the selected package through the local server, checks the listed SHA-256, size and FM-1 identity where supplied, and stores it in `data/firmwares` with metadata and a recomputed hash. It never sends MIDI.
+- **Download .fwsc** saves the checked package locally and downloads a copy through the browser. The creator install page remains available for each build.
 - **Save & review install** saves a supported build first, then opens final review. It does not start a write automatically.
 - **Review install** reads the package entirely from the local vault. No internet is needed for package validation or writing once the app and package are present.
 - **Download** downloads the saved package to another folder through the browser.
@@ -75,7 +76,7 @@ Before installation, **Back up before installing** opens Backups. **Keep a way b
 
 The existing Plan a swap section is a separate handoff to maintainer tools. Your original stock `.syx` backup is kept in `data/legacy-backups`; it is not automatically imported as an fm1 JSON capture. Current SLOOP projects/samples still require SLOOP's own backup facilities. Firmware save formats are not interchangeable.
 
-Package downloads and catalog cache are not committed to Git. Runtime network fetching is restricted to approved GitHub HTTPS hosts, bounded in size and timeout, with redirect checks. There is no arbitrary URL download proxy and downloaded firmware is never executed by the server.
+Package downloads and catalog cache are not committed to Git. Runtime network fetching is restricted to approved GitHub HTTPS hosts, the Firmware Hub package directory and the exact official M-VAVE FM-1 file path, bounded in size and timeout, with redirect checks. There is no arbitrary URL download proxy and downloaded firmware is never executed by the server. The Firmware Hub is a community mirror and says it does not test packages itself; use each creator's instructions before installing.
 
 Sources and recovery references:
 - SLOOP: https://github.com/isod89/sloop-fm1/blob/main/SLOOP.md
@@ -97,7 +98,7 @@ The compiler was prepared on this laptop. Keep Docker Desktop's Linux engine run
 
 ## Storage and privacy
 
-`data/` is ignored by Git. It contains immutable, uniquely named backup/firmware files and metadata. No delete API is exposed. Copy that directory to another drive for a second backup. No cloud uploads, analytics or external frontend library is used. Catalog refresh and package download contact GitHub only when requested; maintainer links open externally. File integrity is recomputed on listing/download. The server restricts Host/Origin and requires a per-process session token for writes; it is not an authenticated multiuser service. Run on a trusted personal computer.
+`data/` is ignored by Git. It contains immutable, uniquely named backup/firmware files and metadata. No delete API is exposed. Copy that directory to another drive for a second backup. No cloud uploads, analytics or external frontend library is used. Catalog sync, release lookup and package download contact their named sources only when requested; maintainer links open externally. File integrity is recomputed on listing/download. The server restricts Host/Origin and requires a per-process session token for writes; it is not an authenticated multiuser service. Run on a trusted personal computer.
 
 ## Validation
 
