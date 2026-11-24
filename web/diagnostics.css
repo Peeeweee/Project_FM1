@@ -1,0 +1,196 @@
+/* Hardware QC Tester & Guided Rescue Wizard Styles */
+
+.diag-card {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 8px;
+}
+
+.diag-tabs {
+  display: flex;
+  gap: 0.35rem;
+  background: var(--soft, #f4f4f2);
+  padding: 0.25rem;
+  border-radius: 6px;
+  width: fit-content;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.diag-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted, #767676);
+  padding: 0.45rem 0.9rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.diag-tab.active {
+  background: var(--panel, #fff);
+  color: var(--ink, #171717);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.diag-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.diag-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d8d8d8);
+  background: var(--soft, #f4f4f2);
+  color: var(--ink, #171717);
+}
+
+.diag-pill.ok {
+  border-color: #2e7d32;
+  color: #2e7d32;
+  background: rgba(46, 125, 50, 0.08);
+}
+
+.diag-pill.warn {
+  border-color: #c62828;
+  color: #c62828;
+  background: rgba(198, 40, 40, 0.08);
+}
+
+/* 27-Key Hardware Matrix */
+.diag-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 0.4rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.diag-key {
+  border: 1px solid var(--line, #d8d8d8);
+  border-radius: 6px;
+  padding: 0.45rem 0.3rem;
+  text-align: center;
+  background: var(--bg, #fff);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  transition: transform 80ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.diag-key.black {
+  background: var(--soft, #ececea);
+}
+
+.diag-key.tested {
+  border-color: #2e7d32;
+  background: rgba(46, 125, 50, 0.1);
+}
+
+.diag-key.held {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.22);
+  transform: translateY(1px);
+}
+
+.diag-key-vel {
+  font-size: 0.68rem;
+  color: var(--muted, #767676);
+}
+
+/* CC Sweep Monitor */
+.diag-cc-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.diag-cc-card {
+  border: 1px solid var(--line, #d8d8d8);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  background: var(--soft, #f8f8f6);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+}
+
+.diag-cc-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line, #ddd);
+  margin: 0.4rem 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.diag-cc-fill {
+  height: 100%;
+  background: var(--ink, #171717);
+}
+
+/* Rescue Wizard */
+.diag-rescue-controls {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 720px) {
+  .diag-rescue-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diag-warning {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #c62828;
+  background: rgba(198, 40, 40, 0.07);
+  border-radius: 4px;
+  font-size: 0.88rem;
+  margin-bottom: 1rem;
+}
+
+.diag-steps-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.diag-steps-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 6px;
+  background: var(--bg, #fff);
+  font-size: 0.88rem;
+}
+
+.diag-steps-list input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.diag-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
