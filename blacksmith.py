@@ -21,7 +21,7 @@ PALETTES = {
 DESIGN_DEFAULTS = dict(subtitle='YOUR SOUND YOUR WAY', footer='SAVE / SETTINGS', align='left', border=False,
                       artEnabled=False, art='0'*256, artX=148, artY=84, artSize=5, artLayers=[])
 SETTINGS_DEFAULTS = dict(midiChannel=0, velocity=0, octave=0, gain=0.8, showKeys=True, showNote=True,
-                        usbAudioIn=True, usbAudioOut=True)
+                        usbAudioIn=True, usbAudioOut=True, voiceMode='mono')
 
 
 def _label(value, length, field):
@@ -61,6 +61,7 @@ def design_settings(obj):
     for key in ['showKeys','showNote','usbAudioIn','usbAudioOut']:
         if type(s[key]) is not bool: raise ValueError(key+' must be on or off')
     if s['usbAudioOut'] and not s['usbAudioIn']: raise ValueError('USB playback needs USB recording enabled in this platform')
+    if s['voiceMode'] not in ('mono', 'poly4', 'drum808'): raise ValueError('Choose mono, poly4, or drum808 voice mode')
     return d,s
 SOURCES = [
     dict(name='fm1-base', repo='charlesvestal/fm1-base', license='MPL-2.0', role='Starter used here',
@@ -204,16 +205,21 @@ static uint32_t bs_noise = 0x12345678u;
     app = _once(app, '0x54504C31u', f'0x{magic:08X}u')
     app = _once(app, 'set.wave > 1u', 'set.wave >= BS_COUNT')
     app = _once(app,'set.octave = 0;',f'set.octave = {r["settings"]["octave"]};')
-    app = _once(app,'voice_vel = (float)vel / 127.0f;',f'voice_vel = (float){r["settings"]["velocity"] or "vel"} / 127.0f;')
+    voice_mode = r['settings']['voiceMode']
+    vel_expr = f'(float){r["settings"]["velocity"] or "vel"} / 127.0f'
+    gain_mul = f'{r["settings"]["gain"]:.6f}f'
     if r['settings']['midiChannel']:
         app = _once(app,'if ((st & 0xF0u) == 0x90u && d2)',f'if (st < 0xF0u && (st & 15u) != {r["settings"]["midiChannel"]-1}u) continue;\n        if ((st & 0xF0u) == 0x90u && d2)')
-    app = _once(app,'(float)(note - 69) / 12.0f','(float)(note - 69 + BS_PRESETS[set.wave].tune) / 12.0f')
-    app = _once(app,'if (voice_phase >= 1.0f)','while (voice_phase >= 1.0f)')
-    app = _once(app,'voice_phase += inc;','bs_lfo += BS_PRESETS[set.wave].lfo_rate;\n        if (bs_lfo >= 1.0f) bs_lfo -= 1.0f;\n        voice_phase += inc * fm_exp2f(fm_sinf(bs_lfo * 6.2831853f) * BS_PRESETS[set.wave].lfo_depth);')
-    app = _once(app, 'voice_level += (target - voice_level) * 0.002f;',
-                'voice_level += (target - voice_level) * (target > voice_level ? BS_PRESETS[set.wave].attack : BS_PRESETS[set.wave].release);')
-    app = _once(app, 's = set.wave ? 4.0f * fm_fabsf(voice_phase - 0.5f) - 1.0f : fm_sinf(voice_phase * 6.2831853f);',
-                '''switch (BS_PRESETS[set.wave].wave) {
+
+    if voice_mode == 'mono':
+        app = _once(app,'voice_vel = (float)vel / 127.0f;',f'voice_vel = {vel_expr};')
+        app = _once(app,'(float)(note - 69) / 12.0f','(float)(note - 69 + BS_PRESETS[set.wave].tune) / 12.0f')
+        app = _once(app,'if (voice_phase >= 1.0f)','while (voice_phase >= 1.0f)')
+        app = _once(app,'voice_phase += inc;','bs_lfo += BS_PRESETS[set.wave].lfo_rate;\n        if (bs_lfo >= 1.0f) bs_lfo -= 1.0f;\n        voice_phase += inc * fm_exp2f(fm_sinf(bs_lfo * 6.2831853f) * BS_PRESETS[set.wave].lfo_depth);')
+        app = _once(app, 'voice_level += (target - voice_level) * 0.002f;',
+                    'voice_level += (target - voice_level) * (target > voice_level ? BS_PRESETS[set.wave].attack : BS_PRESETS[set.wave].release);')
+        app = _once(app, 's = set.wave ? 4.0f * fm_fabsf(voice_phase - 0.5f) - 1.0f : fm_sinf(voice_phase * 6.2831853f);',
+                    '''switch (BS_PRESETS[set.wave].wave) {
         case 1: s = 4.0f * fm_fabsf(voice_phase - 0.5f) - 1.0f; break;
         case 2: s = voice_phase * 2.0f - 1.0f; break;
         case 3: s = voice_phase < BS_PRESETS[set.wave].pulse ? 1.0f : -1.0f; break;
@@ -231,14 +237,214 @@ static uint32_t bs_noise = 0x12345678u;
         }
         bs_filter += BS_PRESETS[set.wave].filter * (s - bs_filter);
         s = bs_filter;''')
-    app=_once(app,'s *= voice_level * gain_now;',f's *= voice_level * gain_now * BS_PRESETS[set.wave].level * {r["settings"]["gain"]:.6f}f;')
+        app=_once(app,'s *= voice_level * gain_now;',f's *= voice_level * gain_now * BS_PRESETS[set.wave].level * {gain_mul};')
+    elif voice_mode == 'poly4':
+        poly_state = f'''#define BS_POLY 4u
+typedef struct {{ volatile int32_t note; volatile uint8_t gate; volatile float vel; float phase, level, flt; uint32_t age; }} bs_voice_t;
+static bs_voice_t bs_voices[BS_POLY] = {{{{-1,0,0,0,0,0,0}},{{-1,0,0,0,0,0,0}},{{-1,0,0,0,0,0,0}},{{-1,0,0,0,0,0,0}}}};
+static uint32_t bs_voice_tick;
+static float gain_now;
+
+static void note_on(int32_t note, uint32_t vel)
+{{
+    uint32_t i, pick = 0u, oldest = 0xFFFFFFFFu;
+    for (i = 0; i < BS_POLY; i++) {{
+        if (bs_voices[i].note == note) {{ pick = i; break; }}
+        if (!bs_voices[i].gate && bs_voices[i].level < 0.002f) {{ pick = i; break; }}
+        if (bs_voices[i].age < oldest) {{ oldest = bs_voices[i].age; pick = i; }}
+    }}
+    bs_voices[pick].note = note;
+    bs_voices[pick].vel = {vel_expr};
+    bs_voices[pick].gate = 1u;
+    bs_voices[pick].age = ++bs_voice_tick;
+}}
+static void note_off(int32_t note)
+{{
+    uint32_t i;
+    for (i = 0; i < BS_POLY; i++)
+        if (bs_voices[i].note == note) bs_voices[i].gate = 0u;
+}}'''
+        poly_render = f'''void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{{
+    uint32_t i, v;
+    float gain = (float)master_q12 / 4096.0f * 8300000.0f;
+    float incs[BS_POLY];
+    const bs_preset_t *pr = &BS_PRESETS[set.wave];
+    midi_in();
+    for (v = 0; v < BS_POLY; v++) {{
+        int32_t nt = bs_voices[v].note;
+        incs[v] = nt >= 0 ? 440.0f * fm_exp2f((float)(nt - 69 + pr->tune) / 12.0f) / 44100.0f : 0.0f;
+    }}
+    for (i = 0; i < n; i++) {{
+        float mix = 0.0f;
+        gain_now += (gain - gain_now) * 0.004f;
+        bs_lfo += pr->lfo_rate;
+        if (bs_lfo >= 1.0f) bs_lfo -= 1.0f;
+        float vib = fm_exp2f(fm_sinf(bs_lfo * 6.2831853f) * pr->lfo_depth);
+        for (v = 0; v < BS_POLY; v++) {{
+            float target = bs_voices[v].gate ? 0.25f * bs_voices[v].vel : 0.0f;
+            bs_voices[v].level += (target - bs_voices[v].level) * (target > bs_voices[v].level ? pr->attack : pr->release);
+            if (bs_voices[v].level < 0.0001f && !bs_voices[v].gate) continue;
+            bs_voices[v].phase += incs[v] * vib;
+            while (bs_voices[v].phase >= 1.0f) bs_voices[v].phase -= 1.0f;
+            float s;
+            switch (pr->wave) {{
+            case 1: s = 4.0f * fm_fabsf(bs_voices[v].phase - 0.5f) - 1.0f; break;
+            case 2: s = bs_voices[v].phase * 2.0f - 1.0f; break;
+            case 3: s = bs_voices[v].phase < pr->pulse ? 1.0f : -1.0f; break;
+            case 4: bs_noise ^= bs_noise << 13; bs_noise ^= bs_noise >> 17; bs_noise ^= bs_noise << 5;
+                    s = (float)(bs_noise & 65535u) / 32768.0f - 1.0f; break;
+            default: s = fm_sinf(bs_voices[v].phase * 6.2831853f); break;
+            }}
+            bs_voices[v].flt += pr->filter * (s - bs_voices[v].flt);
+            mix += bs_voices[v].flt * bs_voices[v].level * 0.42f;
+        }}
+        if (pr->drive > 1.0f) {{
+            float d = pr->drive;
+            mix = (mix * d) / (1.0f + fm_fabsf(mix * d)) * ((1.0f + d) / d);
+        }}
+        if (pr->bits < 16u) {{
+            float q = (float)(1u << (pr->bits - 1u));
+            mix = (float)(int32_t)(mix * q) / q;
+        }}
+        mix *= gain_now * pr->level * {gain_mul};
+        lr[2 * i] = (int32_t)mix;
+        lr[2 * i + 1] = (int32_t)mix;
+    }}
+}}
+
+void app_panic(void)
+{{
+    uint32_t i;
+    for (i = 0; i < BS_POLY; i++) {{ bs_voices[i].note = -1; bs_voices[i].gate = 0u; bs_voices[i].level = 0.0f; }}
+}}'''
+        v_start = app.index('static volatile int32_t voice_note = -1;')
+        v_end = app.index('\nstatic volatile uint32_t midi_last', v_start)
+        app = app[:v_start] + poly_state + app[v_end:]
+        r_start = app.index('void app_render(int32_t *lr')
+        r_end = app.index('\n/* --------------------------------------------------------------- settings --- */', r_start)
+        app = app[:r_start] + poly_render + '\n' + app[r_end:]
+        app = _once(app, 'voice_note = -1;', 'app_panic();')
+    elif voice_mode == 'drum808':
+        drum_state = f'''#define BS_DRUMS 4u
+typedef struct {{ volatile uint8_t active, kind; volatile float vel; float phase, phase2, env, pitch_env; uint32_t age; }} bs_drum_t;
+static bs_drum_t bs_drums[BS_DRUMS];
+static uint32_t bs_drum_tick;
+static float gain_now;
+
+static void note_on(int32_t note, uint32_t vel)
+{{
+    uint32_t i, pick = 0u, oldest = 0xFFFFFFFFu;
+    for (i = 0; i < BS_DRUMS; i++) {{
+        if (!bs_drums[i].active) {{ pick = i; break; }}
+        if (bs_drums[i].age < oldest) {{ oldest = bs_drums[i].age; pick = i; }}
+    }}
+    bs_drums[pick].kind = (uint8_t)(((note % 8) + 8) % 8);
+    bs_drums[pick].vel = {vel_expr};
+    bs_drums[pick].phase = 0.0f;
+    bs_drums[pick].phase2 = 0.0f;
+    bs_drums[pick].env = 1.0f;
+    bs_drums[pick].pitch_env = 1.0f;
+    bs_drums[pick].active = 1u;
+    bs_drums[pick].age = ++bs_drum_tick;
+}}
+static void note_off(int32_t note) {{ (void)note; }}'''
+        drum_render = f'''void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{{
+    uint32_t i, v;
+    float gain = (float)master_q12 / 4096.0f * 8300000.0f;
+    const bs_preset_t *pr = &BS_PRESETS[set.wave];
+    midi_in();
+    for (i = 0; i < n; i++) {{
+        float mix = 0.0f;
+        gain_now += (gain - gain_now) * 0.004f;
+        for (v = 0; v < BS_DRUMS; v++) {{
+            if (!bs_drums[v].active) continue;
+            bs_noise ^= bs_noise << 13; bs_noise ^= bs_noise >> 17; bs_noise ^= bs_noise << 5;
+            float nz = (float)(bs_noise & 65535u) / 32768.0f - 1.0f;
+            float s = 0.0f;
+            uint8_t k = bs_drums[v].kind;
+            if (k == 0u) {{ /* 808 Kick */
+                float f = 46.0f + 125.0f * bs_drums[v].pitch_env;
+                bs_drums[v].phase += f / 44100.0f;
+                if (bs_drums[v].phase >= 1.0f) bs_drums[v].phase -= 1.0f;
+                s = fm_sinf(bs_drums[v].phase * 6.2831853f);
+                bs_drums[v].pitch_env *= 0.9982f;
+                bs_drums[v].env *= 0.99972f;
+            }} else if (k == 1u) {{ /* Rimshot */
+                bs_drums[v].phase += 420.0f / 44100.0f;
+                if (bs_drums[v].phase >= 1.0f) bs_drums[v].phase -= 1.0f;
+                s = fm_sinf(bs_drums[v].phase * 6.2831853f) * 0.7f + nz * 0.3f;
+                bs_drums[v].env *= 0.9965f;
+            }} else if (k == 2u) {{ /* Snare */
+                bs_drums[v].phase += (165.0f + 45.0f * bs_drums[v].pitch_env) / 44100.0f;
+                if (bs_drums[v].phase >= 1.0f) bs_drums[v].phase -= 1.0f;
+                s = fm_sinf(bs_drums[v].phase * 6.2831853f) * 0.45f + nz * 0.55f;
+                bs_drums[v].pitch_env *= 0.9975f;
+                bs_drums[v].env *= 0.99935f;
+            }} else if (k == 3u) {{ /* Clap */
+                s = nz;
+                bs_drums[v].env *= 0.99945f;
+            }} else if (k == 4u) {{ /* Low Tom */
+                float f = 68.0f + 52.0f * bs_drums[v].pitch_env;
+                bs_drums[v].phase += f / 44100.0f;
+                if (bs_drums[v].phase >= 1.0f) bs_drums[v].phase -= 1.0f;
+                s = fm_sinf(bs_drums[v].phase * 6.2831853f);
+                bs_drums[v].pitch_env *= 0.9988f;
+                bs_drums[v].env *= 0.99962f;
+            }} else if (k == 5u) {{ /* Closed Hat */
+                s = nz * 0.65f;
+                bs_drums[v].env *= 0.9980f;
+            }} else if (k == 6u) {{ /* Open Hat */
+                s = nz * 0.65f;
+                bs_drums[v].env *= 0.99968f;
+            }} else {{ /* 808 Cowbell */
+                bs_drums[v].phase += 540.0f / 44100.0f;
+                bs_drums[v].phase2 += 800.0f / 44100.0f;
+                if (bs_drums[v].phase >= 1.0f) bs_drums[v].phase -= 1.0f;
+                if (bs_drums[v].phase2 >= 1.0f) bs_drums[v].phase2 -= 1.0f;
+                s = ((bs_drums[v].phase < 0.5f ? 0.5f : -0.5f) + (bs_drums[v].phase2 < 0.5f ? 0.5f : -0.5f)) * 0.7f;
+                bs_drums[v].env *= 0.99935f;
+            }}
+            mix += s * bs_drums[v].env * bs_drums[v].vel * 0.35f;
+            if (bs_drums[v].env < 0.001f) bs_drums[v].active = 0u;
+        }}
+        if (pr->drive > 1.0f) {{
+            float d = pr->drive;
+            mix = (mix * d) / (1.0f + fm_fabsf(mix * d)) * ((1.0f + d) / d);
+        }}
+        if (pr->bits < 16u) {{
+            float q = (float)(1u << (pr->bits - 1u));
+            mix = (float)(int32_t)(mix * q) / q;
+        }}
+        bs_filter += pr->filter * (mix - bs_filter);
+        mix = bs_filter * gain_now * pr->level * {gain_mul};
+        lr[2 * i] = (int32_t)mix;
+        lr[2 * i + 1] = (int32_t)mix;
+    }}
+}}
+
+void app_panic(void)
+{{
+    uint32_t i;
+    for (i = 0; i < BS_DRUMS; i++) {{ bs_drums[i].active = 0u; bs_drums[i].env = 0.0f; }}
+}}'''
+        v_start = app.index('static volatile int32_t voice_note = -1;')
+        v_end = app.index('\nstatic volatile uint32_t midi_last', v_start)
+        app = app[:v_start] + drum_state + app[v_end:]
+        r_start = app.index('void app_render(int32_t *lr')
+        r_end = app.index('\n/* --------------------------------------------------------------- settings --- */', r_start)
+        app = app[:r_start] + drum_render + '\n' + app[r_end:]
+        app = _once(app, 'voice_note = -1;', 'app_panic();')
+
     app = _once(app, 'set.wave ^= 1u;', '''int32_t next = (int32_t)set.wave + e;
             while (next < 0) next += (int32_t)BS_COUNT;
             set.wave = (uint8_t)(next % (int32_t)BS_COUNT);''')
     start = app.index('static void draw(void)'); end = app.index('\nvoid app_ui_init(void)', start)
-    performance = '''
+    mode_banner = {'mono': 'ONE VOICE  -  USB MIDI', 'poly4': '4-VOICE POLY  -  USB MIDI', 'drum808': '808 DRUM KIT  -  USB MIDI'}[voice_mode]
+    performance = f'''
     cv_text(12, 60, &FONT_XS, "SOUND / FILTER / ENVELOPE", BS_MUTED);
-    cv_text(12, 82, &FONT_XS, "ONE VOICE  -  USB MIDI", BS_MUTED);
+    cv_text(12, 82, &FONT_XS, "{mode_banner}", BS_MUTED);
     cv_text(12, 105, &FONT_XS, "PRESET TO CHANGE SOUND", BS_ACCENT);
 ''' if r['layout']=='performance' else '''
     for (i = 0; i < 20u; i++) {
