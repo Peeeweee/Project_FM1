@@ -73,12 +73,17 @@ def reviewed_build(raw):
 def approved_assets(firmware_id):
     return [dict(name=b['name'],url=b['url'],sha256=b['sha256'],size=b['size'],product=b['product'],adapter=b['adapter'],buildId=b['id']) for b in install_builds() if b['firmwareId']==firmware_id]
 
-ALLOWED_HOSTS = {'api.github.com','github.com','raw.githubusercontent.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}
+ALLOWED_HOSTS = {'api.github.com','github.com','raw.githubusercontent.com','release-assets.githubusercontent.com','objects.githubusercontent.com','thefirmwarehub.com','yms-file-store.oss-cn-hongkong.aliyuncs.com'}
+HUB_CATALOG = 'https://thefirmwarehub.com/catalog.json'
 
 def check_url(url):
     u = urlsplit(url)
     if u.scheme != 'https' or u.hostname not in ALLOWED_HOSTS or u.username or u.password or u.port not in (None,443):
-        raise ValueError('Only approved GitHub HTTPS download hosts are supported')
+        raise ValueError('Only approved HTTPS download hosts are supported')
+    if u.hostname == 'thefirmwarehub.com' and (u.query or u.fragment or (u.path != '/catalog.json' and not re.fullmatch(r'/fw/[A-Za-z0-9_.-]+\.fwsc',u.path))):
+        raise ValueError('Unsupported firmware hub URL')
+    if u.hostname == 'yms-file-store.oss-cn-hongkong.aliyuncs.com' and (u.path != '/software/firmware/FM-1.fwsc' or u.query or u.fragment):
+        raise ValueError('Unsupported M-VAVE firmware URL')
     return url
 
 class CheckedRedirect(HTTPRedirectHandler):
@@ -118,9 +123,12 @@ def load_catalog(data):
         for key in ('repo','name','category','description','installer','source','creator'):
             if key in seed: entry[key]=seed[key]
         pins=approved_assets(seed['id'])
+        assets=[]
+        for asset in pins+seed.get('assets',[])+entry.get('assets',[]):
+            if isinstance(asset,dict) and asset.get('url') and not any(a['url']==asset['url'] or (a.get('sha256') and a.get('sha256')==asset.get('sha256')) for a in assets):
+                assets.append(asset)
+        entry['assets']=assets
         if pins:
-            urls={a['url'] for a in pins}
-            entry['assets']=pins+[a for a in entry.get('assets',[]) if a.get('url') not in urls and a.get('sha256') not in {p['sha256'] for p in pins}]
             entry['version']=next(b['version'] for b in install_builds() if b['firmwareId']==seed['id'])
         elif not entry.get('checked'):
             entry['version']=seed['version']
@@ -155,9 +163,45 @@ def refresh_entry(entry):
             assets.append(dict(name=a['name'],url=url,sha256=sha,adapter=None))
     # Keep the known installable package alongside newer release choices.
     pinned=approved_assets(entry['id'])
+    existing=[a for a in entry.get('assets',[]) if a.get('url') not in {p['url'] for p in pinned} and a.get('url') not in {p['url'] for p in assets}]
     return {**entry,'version':str(release.get('tag_name',''))[:100], 'release':release.get('html_url',''),
-            'checked':datetime.now(timezone.utc).isoformat(),'assets':pinned+assets,
+            'checked':datetime.now(timezone.utc).isoformat(),'assets':pinned+existing+assets,
             'releaseNote': 'Select a package. Direct installation is limited to exact reviewed builds.'}
+
+def hub_asset(firmware):
+    """Accept only a bounded FM-1 package with a complete catalog digest."""
+    path=firmware.get('pkg')
+    digest=firmware.get('sha256')
+    size=firmware.get('size')
+    product=firmware.get('product')
+    if (not isinstance(path,str) or not re.fullmatch(r'fw/[A-Za-z0-9_.-]+\.fwsc',path)
+        or not isinstance(digest,str) or not re.fullmatch('[a-f0-9]{64}',digest)
+        or type(size) is not int or not 960<=size<=8*1024*1024
+        or not isinstance(product,str) or not re.fullmatch(r'FM-1_\d{3,12}',product)):
+        return None
+    url='https://thefirmwarehub.com/'+path
+    check_url(url)
+    return dict(name=path.split('/')[-1],url=url,sha256=digest,size=size,product=product,source='Firmware Hub',adapter=None)
+
+def sync_hub(items):
+    feed=json.loads(remote(HUB_CATALOG,3*1024*1024))
+    firmwares=feed.get('firmwares')
+    if not isinstance(firmwares,list) or len(firmwares)>1000:
+        raise ValueError('Firmware Hub catalog format changed')
+    by_repo={f.get('repo','').lower():f for f in firmwares if isinstance(f,dict) and isinstance(f.get('repo'),str)}
+    updated=0
+    for entry in items:
+        source=by_repo.get(entry.get('repo','').lower())
+        asset=hub_asset(source) if source else None
+        if not asset:
+            continue
+        current=entry.get('assets',[])
+        if not any(a.get('sha256')==asset['sha256'] for a in current):
+            entry['assets']=[asset]+current
+            updated+=1
+        entry['hubChecked']=datetime.now(timezone.utc).isoformat()
+        entry['hubVersion']=str(source.get('version',''))[:100]
+    return updated
 
 def cache_package(data, entry_id, asset_url, store):
     entry=next((e for e in load_catalog(data) if e['id']==entry_id),None)
@@ -168,7 +212,12 @@ def cache_package(data, entry_id, asset_url, store):
         raise ValueError('Choose a package from the cached catalog first')
     raw=remote(asset['url'])
     product=fwsc_info(raw)
-    obj=dict(filename=asset['name'],label=entry['name']+' · '+asset['name'],source='https://github.com/'+entry['repo'],
+    if asset.get('size') is not None and len(raw)!=asset['size']:
+        raise ValueError('Package size does not match the published download')
+    if asset.get('product') and product!=asset['product']:
+        raise ValueError('Package device identity does not match the published download')
+    source='https://thefirmwarehub.com/kb/' if asset.get('source')=='Firmware Hub' else entry['source'] if asset.get('source')=='M-VAVE official' else 'https://github.com/'+entry['repo']
+    obj=dict(filename=asset['name'],label=entry['name']+' · '+asset['name'],source=source,
              expectedSha256=asset.get('sha256',''),base64=base64.b64encode(raw).decode())
     meta=store('firmwares',obj)
     return meta
