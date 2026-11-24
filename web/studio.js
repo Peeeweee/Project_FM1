@@ -1,20 +1,28 @@
 import {DRUMS,drumName,eventName,readSloopSnapshot,instrumentFor} from './telemetry.mjs';
-import {NoteRecorder,cleanNotes,noteName,midiFile,wavFile,editorFrame,editorReply,Reader,infoReply,trackReply} from './studio-core.mjs';
+import {NoteRecorder,cleanNotes,noteName,midiFile,midiFileMultiTrack,exportChannelStems,groupTracks,quantizeNotes,QUANTIZE_GRIDS,wavFile,editorFrame,editorReply,Reader,infoReply,trackReply} from './studio-core.mjs';
+import {detectTransients,sliceEqual,sliceToWav,slotBudget,buildSloopKitZip} from './slicer-core.mjs';
 export function initStudio(ctx){
   const root=document.getElementById('studio-root');if(!root)return;
   root.innerHTML=`<div class="studio-intro studio-live-row"><div class="studio-live-card"><span class="eyebrow">LIVE MIDI</span><strong id="studio-live-note">Play a note</strong><span id="studio-live-detail">Connect your FM1 to begin.</span><span id="studio-live-program">Instrument not read yet</span></div><div class="studio-instrument-panel"><div class="studio-toolbar"><h2>Instruments</h2><button id="studio-read-status">Read instruments</button><label class="check"><input id="studio-auto-status" type="checkbox" checked> Auto update</label></div><p id="studio-monitor-status" class="studio-hint" role="status">Names appear when your firmware supports reading.</p><div id="studio-track-cards" class="studio-track-cards"></div><details><summary>Drum settings</summary><p class="studio-hint">Set manually if your firmware cannot report drums.</p><div class="studio-manual"><label>Drum MIDI channel<select id="studio-drum-channel"><option value="">Automatic · from the FM1</option></select></label><label>Your kit name<input id="studio-drum-name" maxlength="100" placeholder="For example, 808 drums"></label></div></details></div></div>
   <div id="studio-drum-pads" class="studio-drum-pads" aria-label="Incoming drum hits" hidden></div>
   <div class="studio-keyboard" id="studio-keyboard" aria-label="Incoming MIDI note display"></div>
   <div class="studio-tabs" role="tablist" aria-label="Recording type"><button id="studio-midi-tab" role="tab" aria-selected="true">Notes · MIDI</button><button id="studio-audio-tab" role="tab" aria-selected="false">Audio</button></div>
-  <section id="studio-midi-pane" class="studio-pane"><div class="studio-section-head"><div><h2>Your take</h2><p>Original timing · Quantize off</p></div><span id="studio-time" class="studio-clock">0:00</span></div>
+  <section id="studio-midi-pane" class="studio-pane"><div class="studio-section-head"><div><h2>Your take</h2><p id="studio-timing-summary">Original timing · Quantize off</p></div><span id="studio-time" class="studio-clock">0:00</span></div>
   <div class="studio-toolbar"><button id="studio-record" class="primary">● Record</button><button id="studio-stop" disabled>Stop</button><button id="studio-play">▶ Play</button><label>Play through<select id="studio-playback"><option value="browser">Browser instrument</option><option value="fm1">Connected FM1</option></select></label><button id="studio-new">New take</button></div><p id="studio-midi-status" class="studio-hint">Connect your FM1, then press Record.</p>
+  <div class="studio-groove-bar" aria-label="Tempo and non-destructive quantization"><label>BPM<input id="studio-bpm" type="number" min="30" max="300" step="1" value="120"></label><label>Grid snap<select id="studio-grid"><option value="off">Off (Original)</option><option value="1/4">1/4 note</option><option value="1/8">1/8 note</option><option value="1/16">1/16 note</option><option value="1/8T">1/8 triplet</option><option value="1/16T">1/16 triplet</option></select></label><label>Strength %<input id="studio-strength" type="number" min="0" max="100" step="5" value="100"></label><label>MPC Swing %<input id="studio-swing" type="number" min="0" max="100" step="5" value="0"></label><button id="studio-commit-groove" type="button" disabled>Commit timing</button></div>
+  <div id="studio-lanes" class="studio-lanes" aria-label="Recorded MIDI tracks" hidden></div>
   <div class="studio-roll-wrap"><canvas id="studio-roll" width="1100" height="340" tabindex="0" aria-label="Piano roll. Click a note to edit it; double-click an empty row to add a note. Press Delete to remove the selected note."></canvas></div>
   <details class="studio-editor" id="studio-edit"><summary><h3>Edit notes</h3><span id="studio-selected">Select a note on the timeline</span></summary><form id="studio-note-form" class="studio-note-form"><label>Pitch<select id="studio-pitch"></select></label><label>Starts at (seconds)<input id="studio-start" type="number" min="0" max="3600" step="0.01" value="0"></label><label>Length (seconds)<input id="studio-duration" type="number" min="0.01" max="3600" step="0.01" value="0.5"></label><label>Strength<input id="studio-velocity" type="number" min="1" max="127" value="96"></label><label>MIDI channel<input id="studio-channel" type="number" min="1" max="16" value="1"></label><button id="studio-apply">Apply changes</button><button id="studio-add" type="button">Add note</button><button id="studio-delete" type="button">Delete note</button></form></details>
-  <div class="studio-project"><div class="take-save-row"><label>Take name<input id="studio-name" maxlength="100" value="My first FM1 take"></label><button id="studio-save" class="primary">Save take</button></div><details class="quiet-help"><summary>Import & export</summary><div class="studio-toolbar"><button id="studio-json">Export JSON</button><button id="studio-midi-export">Export MIDI</button><label class="file-button">Import JSON<input id="studio-import" type="file" accept=".json"></label></div><p>Projects save notes, drums and captured instrument labels. Pedal, controller and pitch-bend automation are not recorded. Save audio separately as WAV.</p></details></div></section>
-  <section id="studio-audio-pane" class="studio-pane" hidden><div class="studio-section-head"><div><h2>Audio take</h2><p>Choose the FM1 / Felucca audio input.</p></div></div><div class="studio-toolbar"><button id="studio-audio-find">Find inputs</button><label>Audio source<select id="studio-audio-input"><option value="">Choose a source first</option></select></label><button id="studio-audio-record" class="primary">● Record audio</button><button id="studio-audio-stop" disabled>Stop</button><label class="file-button">Open audio file<input id="studio-audio-import" type="file" accept="audio/*,.wav,.mp3,.ogg,.webm"></label></div><p id="studio-audio-status" class="studio-hint">Choose an audio input to begin. Monitoring is off.</p><canvas id="studio-wave" width="1100" height="170" aria-label="Recorded audio waveform"></canvas><audio id="studio-audio-player" controls></audio><div class="studio-note-form"><label>Trim start (seconds)<input id="studio-audio-start" type="number" min="0" step="0.01" value="0"></label><label>Trim end (seconds)<input id="studio-audio-end" type="number" min="0" step="0.01" value="0"></label><button id="studio-audio-preview">Preview trim</button><button id="studio-audio-export">Download WAV</button></div><p class="studio-hint">One audio take · Trim and export as WAV.</p></section>
+  <div class="studio-project"><div class="take-save-row"><label>Take name<input id="studio-name" maxlength="100" value="My first FM1 take"></label><button id="studio-save" class="primary">Save take</button></div><details class="quiet-help"><summary>Import & export (DAW multi-track & stems)</summary><div class="studio-toolbar"><button id="studio-midi-multitrack" class="primary">Export Multi-Track MIDI (DAW)</button><button id="studio-midi-export">Export Single-Track MIDI</button><button id="studio-json">Export JSON</button><label class="file-button">Import JSON<input id="studio-import" type="file" accept=".json"></label></div><div id="studio-stem-buttons" class="studio-stem-buttons"></div><p>Multi-Track MIDI (Type 1) splits each MIDI channel/SLOOP track into its own named track for Ableton, FL Studio, Logic, or Reaper. Projects save notes, drums and captured instrument labels.</p></details></div></section>
+  <section id="studio-audio-pane" class="studio-pane" hidden><div class="studio-section-head"><div><h2>Audio take</h2><p>Choose the FM1 / Felucca audio input.</p></div></div><div class="studio-toolbar"><button id="studio-audio-find">Find inputs</button><label>Audio source<select id="studio-audio-input"><option value="">Choose a source first</option></select></label><button id="studio-audio-record" class="primary">● Record audio</button><button id="studio-audio-stop" disabled>Stop</button><label class="file-button">Open audio file<input id="studio-audio-import" type="file" accept="audio/*,.wav,.mp3,.ogg,.webm"></label></div><p id="studio-audio-status" class="studio-hint">Choose an audio input to begin. Monitoring is off.</p><canvas id="studio-wave" width="1100" height="170" aria-label="Recorded audio waveform"></canvas><audio id="studio-audio-player" controls></audio><div class="studio-note-form"><label>Trim start (seconds)<input id="studio-audio-start" type="number" min="0" step="0.01" value="0"></label><label>Trim end (seconds)<input id="studio-audio-end" type="number" min="0" step="0.01" value="0"></label><button id="studio-audio-preview">Preview trim</button><button id="studio-audio-export">Download WAV</button></div><p class="studio-hint">One audio take · Trim and export as WAV.</p>
+  <div class="studio-slicer" aria-label="Sample Slicer and 16-Pad SLOOP Kit Creator"><div class="studio-slicer-head"><div><h3>Sample Slicer · 16-Pad SLOOP Kit</h3><p class="studio-hint">Auto-chop transients or slice into equal zero-crossing pads for SLOOP USR1–USR4 slots.</p></div><span id="studio-slicer-budget" class="studio-budget-pill">No slices yet</span></div><div class="studio-groove-bar"><label>Slice mode<select id="studio-slice-mode"><option value="transients">Auto transients</option><option value="equal-16">16 equal pads</option><option value="equal-8">8 equal pads</option><option value="equal-4">4 equal pads</option></select></label><label>Sensitivity<input id="studio-slice-sens" type="number" min="0.1" max="0.95" step="0.05" value="0.55"></label><label>SLOOP slot<select id="studio-slice-slot"><option value="single">USR1–4 (7.4s)</option><option value="double">USR3+4 (15.0s)</option></select></label><label class="check"><input id="studio-slice-norm" type="checkbox" checked> Normalize pads</label><button id="studio-slice-run" type="button" disabled>Slice audio</button><button id="studio-slice-zip" type="button" class="primary" disabled>Download Kit (.zip)</button></div><div id="studio-slice-pads" class="studio-slice-pads"></div></div></section>
   <details class="studio-telemetry"><summary>Device activity</summary><p>Live MIDI events and the latest instrument reading.</p><div id="studio-device-screen" class="studio-device-screen">No SLOOP snapshot read yet.</div><p>Only data sent by the firmware is shown. Physical button states are unavailable.</p><ol id="studio-events" class="studio-events"></ol></details>`;
   const $=id=>document.getElementById('studio-'+id),recorder=new NoteRecorder();let notes=[],selected=null,input=null,mode='idle',timers=[],playVoices=new Map(),previewContext=null,playStarted=0,recordStart=0,drag=null;
-  let audioRecorder=null,audioStream=null,audioContext=null,audioBuffer=null,audioUrl=null,audioStarted=0,audioTimer=null,audioPending=false,audioSession=0;
+  let channelFilter='all';const mutedChannels=new Set();
+  const grooveSettings=()=>({bpm:Math.max(30,Math.min(300,Number($('bpm').value)||120)),grid:$('grid').value,strength:Math.max(0,Math.min(100,Number($('strength').value)||0)),swing:Math.max(0,Math.min(100,Number($('swing').value)||0))});
+  const effectiveNotes=(includeMuted=true)=>{const base=notes.length?quantizeNotes(notes,grooveSettings()):[];return includeMuted?base:base.filter(n=>!mutedChannels.has(n.channel));};
+  const visibleNotes=()=>{const list=effectiveNotes(true);return channelFilter==='all'?list:list.filter(n=>n.channel===channelFilter);};
+  let audioRecorder=null,audioStream=null,audioContext=null,audioBuffer=null,audioUrl=null,audioStarted=0,audioTimer=null,audioPending=false,audioSession=0,slices=[];
   let snapshot=null,monitorCache={},reading=false,lastRead=0,attempted=false,snapshotStale=false,lastHit=null;
   const manual=()=>$('drum-channel').value?{channel:Number($('drum-channel').value),name:$('drum-name').value.trim()||'Manual drum kit'}:null;
   const soundFor=(channel)=>instrumentFor(channel,snapshotStale?null:snapshot,manual())||(!snapshotStale&&snapshot?.stock?{kind:'melodic',engine:'Factory FM',preset:snapshot.stock,source:'device',readAt:snapshot.readAt}:undefined);
@@ -27,11 +35,16 @@ export function initStudio(ctx){
   const download=(name,data,type)=>{const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
   const name=()=>($('name').value.trim()||'FM1 take').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,90)||'FM1 take';
   function refreshButtons(){
+    const g=grooveSettings();
     $('record').disabled=locked()||!ctx.getInput()||ctx.isBusy();$('stop').disabled=mode==='idle';$('play').disabled=locked()||!notes.length||ctx.isBusy();
-    for(const id of ['new','save','json','midi-export','import','apply','add','delete'])$(id).disabled=locked();
+    for(const id of ['new','save','json','midi-export','midi-multitrack','import','apply','add','delete'])$(id).disabled=locked();
+    $('commit-groove').disabled=locked()||!notes.length||g.grid==='off'||g.strength<=0;
+    $('timing-summary').textContent=g.grid==='off'?'Original timing · Quantize off':`${g.bpm} BPM · ${g.grid} grid (${g.strength}%)${g.swing>0?' · '+g.swing+'% swing':''} · non-destructive`;
     $('audio-record').disabled=locked()||ctx.isBusy()||!$('audio-input').value;$('audio-stop').disabled=audioRecorder?.state!=='recording';
     $('audio-find').disabled=locked()||ctx.isBusy();$('audio-import').disabled=locked()||ctx.isBusy();$('audio-preview').disabled=locked()||!audioBuffer;$('audio-export').disabled=locked()||!audioBuffer;
+    $('slice-run').disabled=locked()||!audioBuffer;$('slice-zip').disabled=locked()||!audioBuffer||!slices.length;
     $('read-status').disabled=reading||locked()||ctx.isBusy()||!ctx.getInput()||!ctx.getOutput();
+    renderLanes();
   }
   function keyboard(){
     const keys=$('keyboard'),head=document.createElement('div'),bed=document.createElement('div');
@@ -79,21 +92,50 @@ export function initStudio(ctx){
   }
   function attach(){const next=ctx.getInput();if(next===input){refreshButtons();return;}if(input)input.removeEventListener('midimessage',incoming);input=next;snapshot=null;monitorCache={};snapshotStale=false;attempted=false;lastRead=0;lastHit=null;showInstruments();if(input)$('live-program').textContent='Instrument not read yet';$('monitor-status').textContent=input?'Reading instruments…':'Connect your FM1 to read instruments.';$('device-screen').textContent='No current instrument reading.';if(input)input.addEventListener('midimessage',incoming);active.clear();live();$('live-detail').textContent=input?'Listening to '+(input.name||'the connected MIDI input'):'Connect your FM1 to begin.';if(mode!=='idle'&&!input)stop();refreshButtons();}
   window.addEventListener('fm1-connection',attach);attach();
+  function renderLanes(){
+    const box=$('lanes'),stemsBox=$('stem-buttons');if(!box||!stemsBox)return;
+    const tracks=notes.length?groupTracks(notes):[];
+    if(channelFilter!=='all'&&!tracks.some(t=>t.channel===channelFilter))channelFilter='all';
+    box.hidden=!tracks.length;box.replaceChildren();stemsBox.replaceChildren();
+    if(!tracks.length)return;
+    const allChip=document.createElement('button');allChip.type='button';allChip.className='studio-lane-chip'+(channelFilter==='all'?' active':'');
+    allChip.textContent=`All tracks (${notes.length})`;allChip.onclick=()=>{channelFilter='all';renderLanes();drawRoll();};box.append(allChip);
+    for(const tr of tracks){
+      const muted=mutedChannels.has(tr.channel);
+      const chip=document.createElement('div');chip.className='studio-lane-chip'+(channelFilter===tr.channel?' active':'')+(muted?' muted':'');chip.tabIndex=0;chip.role='button';
+      const dot=document.createElement('span');dot.className='studio-lane-dot';dot.style.background=tr.color;
+      const text=document.createElement('span');text.textContent=`${tr.label} · ${tr.count}`;
+      const muteBtn=document.createElement('button');muteBtn.type='button';muteBtn.className='studio-lane-mute';muteBtn.textContent=muted?'UNMUTE':'M';muteBtn.title=muted?'Unmute track':'Mute track';
+      muteBtn.onclick=e=>{e.stopPropagation();if(mutedChannels.has(tr.channel))mutedChannels.delete(tr.channel);else mutedChannels.add(tr.channel);renderLanes();drawRoll();};
+      chip.onclick=()=>{channelFilter=channelFilter===tr.channel?'all':tr.channel;renderLanes();drawRoll();};
+      chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.click();}};
+      chip.append(dot,text,muteBtn);box.append(chip);
+    }
+    const stems=exportChannelStems(effectiveNotes(true),grooveSettings().bpm);
+    for(const st of stems){
+      const b=document.createElement('button');b.type='button';b.disabled=locked();b.textContent=`↓ Stem: ${st.label}`;
+      b.onclick=()=>run(()=>download(`${name()}-${st.filename}`,st.midi,'audio/midi'));
+      stemsBox.append(b);
+    }
+  }
   function drawRoll(){const c=$('roll'),g=c.getContext('2d'),w=c.width,h=c.height;g.fillStyle='#111';g.fillRect(0,0,w,h);
-    scale.duration=Math.ceil(Math.max(8,...notes.map(n=>n.start+n.duration+.5))/4)*4;
-    const hasDrums=notes.some(n=>n.instrument?.kind==='drum');
-    if(hasDrums){const melody=[...new Set(notes.filter(n=>n.instrument?.kind!=='drum').map(n=>n.pitch))].sort((a,b)=>b-a);const extra=[...new Set(notes.filter(n=>n.instrument?.kind==='drum'&&!DRUMS.some(d=>d[0]===n.pitch)).map(n=>n.pitch))];scale.rows=[...melody.map(p=>({pitch:p,kind:'melodic',label:noteName(p)})),...[...DRUMS,...extra.map(p=>[p,drumName(p)])].map(([pitch,label])=>({pitch,kind:'drum',label}))];}
-    else{scale.min=Math.min(48,...notes.map(n=>n.pitch));scale.max=Math.max(83,...notes.map(n=>n.pitch));scale.rows=Array.from({length:scale.max-scale.min+1},(_,i)=>({pitch:scale.max-i,kind:'melodic',label:noteName(scale.max-i)}));}
+    const shown=visibleNotes(),tracks=notes.length?groupTracks(notes):[],colorByChannel=new Map(tracks.map(t=>[t.channel,t.color]));
+    scale.duration=Math.ceil(Math.max(8,...shown.map(n=>n.start+n.duration+.5))/4)*4;
+    const hasDrums=shown.some(n=>n.instrument?.kind==='drum');
+    if(hasDrums){const melody=[...new Set(shown.filter(n=>n.instrument?.kind!=='drum').map(n=>n.pitch))].sort((a,b)=>b-a);const extra=[...new Set(shown.filter(n=>n.instrument?.kind==='drum'&&!DRUMS.some(d=>d[0]===n.pitch)).map(n=>n.pitch))];scale.rows=[...melody.map(p=>({pitch:p,kind:'melodic',label:noteName(p)})),...[...DRUMS,...extra.map(p=>[p,drumName(p)])].map(([pitch,label])=>({pitch,kind:'drum',label}))];}
+    else{scale.min=Math.min(48,...shown.map(n=>n.pitch));scale.max=Math.max(83,...shown.map(n=>n.pitch));scale.rows=Array.from({length:scale.max-scale.min+1},(_,i)=>({pitch:scale.max-i,kind:'melodic',label:noteName(scale.max-i)}));}
     scale.left=hasDrums?112:48;const row=(h-28)/scale.rows.length;
     g.font='11px monospace';scale.rows.forEach((r,i)=>{const y=28+i*row;g.fillStyle=i%2?'#222':'#171717';g.fillRect(0,y,w,row);if(hasDrums||r.pitch%12===0){g.fillStyle='#aaa';g.fillText(r.label,5,y+Math.min(row-2,13));}});
+    const gs=grooveSettings(),gridBeats=QUANTIZE_GRIDS[gs.grid];
+    if(gridBeats>0){const stepSec=(60/gs.bpm)*gridBeats;for(let t=0,idx=0;t<=scale.duration;t+=stepSec,idx++){const x=scale.left+t/scale.duration*(w-scale.left-6);g.strokeStyle=idx%Math.round(1/gridBeats||1)===0?'#3a3a44':'#24242a';g.beginPath();g.moveTo(x,24);g.lineTo(x,h);g.stroke();}}
     for(let t=0;t<=scale.duration;t+=Math.max(1,Math.ceil(scale.duration/24))){const x=scale.left+t/scale.duration*(w-scale.left-6);g.strokeStyle='#363636';g.beginPath();g.moveTo(x,24);g.lineTo(x,h);g.stroke();g.fillStyle='#aaa';g.fillText(t+'s',x+3,15);}
-    for(const n of notes){const i=rowOf(n),x=scale.left+n.start/scale.duration*(w-scale.left-6),y=28+i*row;g.fillStyle=n.id===selected?'#fff':'#b6b6b6';g.fillRect(x,y+1,Math.max(n.instrument?.kind==='drum'?7:3,n.duration/scale.duration*(w-scale.left-6)),Math.max(2,row-2));}
+    for(const n of shown){const i=rowOf(n);if(i<0)continue;const x=scale.left+n.start/scale.duration*(w-scale.left-6),y=28+i*row,muted=mutedChannels.has(n.channel);g.save();if(muted)g.globalAlpha=0.28;g.fillStyle=n.id===selected?'#fff':(colorByChannel.get(n.channel)||'#b6b6b6');g.fillRect(x,y+1,Math.max(n.instrument?.kind==='drum'?7:3,n.duration/scale.duration*(w-scale.left-6)),Math.max(2,row-2));g.restore();}
     c.setAttribute('aria-label',hasDrums?'MIDI timeline with named drum lanes and melodic notes. Select an event to edit.':'Piano roll. Select a note to edit; double-click an empty row to add a note.');
     if(mode==='playing'){const x=scale.left+Math.max(0,(performance.now()-playStarted)/1000)/scale.duration*(w-scale.left-6);g.strokeStyle='#fff';g.beginPath();g.moveTo(x,24);g.lineTo(x,h);g.stroke();}
   }
   function rowOf(n){return scale.rows.findIndex(r=>r.pitch===n.pitch&&r.kind===(n.instrument?.kind||'melodic'));}
   function point(e){const box=$('roll').getBoundingClientRect();return {x:(e.clientX-box.left)/box.width*1100,y:(e.clientY-box.top)/box.height*340};}
-  function hit(p){const row=(340-28)/scale.rows.length;return [...notes].reverse().find(n=>{const x=scale.left+n.start/scale.duration*(1100-scale.left-6),y=28+rowOf(n)*row;return p.x>=x&&p.x<=x+Math.max(n.instrument?.kind==='drum'?7:3,n.duration/scale.duration*(1100-scale.left-6))&&p.y>=y&&p.y<=y+row;});}
+  function hit(p){const row=(340-28)/scale.rows.length;return [...visibleNotes()].reverse().find(n=>{const x=scale.left+n.start/scale.duration*(1100-scale.left-6),y=28+rowOf(n)*row;return p.x>=x&&p.x<=x+Math.max(n.instrument?.kind==='drum'?7:3,n.duration/scale.duration*(1100-scale.left-6))&&p.y>=y&&p.y<=y+row;});}
   function select(n){selected=n?.id||null;$('selected').textContent=n?`${eventName(n)} · ${n.start.toFixed(2)}s${n.instrument?.preset?' · '+n.instrument.preset:''}`:'Select a note on the timeline';$('note-form').closest('.studio-editor').querySelector('h3').textContent=n?.instrument?.kind==='drum'?'Edit a drum hit':'Edit a note';for(const o of $('pitch').options)o.textContent=(n?.instrument?.kind==='drum'?drumName(Number(o.value)):noteName(Number(o.value)))+' ('+o.value+')';if(n){$('edit').open=true;$('pitch').value=n.pitch;$('start').value=n.start.toFixed(3);$('duration').value=n.duration.toFixed(3);$('velocity').value=n.velocity;$('channel').value=n.channel+1;}drawRoll();}
   for(let n=0;n<128;n++)$('pitch').add(new Option(`${noteName(n)} (${n})`,n));$('pitch').value=60;
   function formNote(){return cleanNotes([{id:selected||'note-'+crypto.randomUUID(),pitch:Number($('pitch').value),start:Number($('start').value),duration:Number($('duration').value),velocity:Number($('velocity').value),channel:Number($('channel').value)-1,instrument:notes.find(n=>n.id===selected&&n.channel===Number($('channel').value)-1)?.instrument||soundFor(Number($('channel').value)-1)}])[0];}
@@ -123,12 +165,15 @@ export function initStudio(ctx){
   $('record').onclick=()=>run(()=>{attach();if(locked()||ctx.isBusy())throw Error('Finish the current operation first.');if(!input)throw Error('Connect your FM1 first.');if(notes.length&&!confirm('Start a new recording? Your current take will be replaced. Save it first if you want to keep it.'))return;recordStart=performance.now();recorder.start(recordStart);notes=[];selected=null;setMode('recording');$('midi-status').textContent='Recording notes. Play freely; press Stop when finished. Nothing is snapped to a grid.';drawRoll();});
   $('stop').onclick=stop;
   $('new').onclick=()=>{if(locked())return;if(notes.length&&!confirm('Clear this take? Save it first if you want to keep it.'))return;notes=[];select(null);refreshButtons();};
+  for(const id of ['bpm','grid','strength','swing'])$(id).oninput=()=>{refreshButtons();drawRoll();};
+  $('commit-groove').onclick=()=>run(()=>{if(locked()||!notes.length)return;notes=effectiveNotes(true);$('grid').value='off';$('swing').value='0';select(null);refreshButtons();drawRoll();ctx.notice('Committed quantized timing to your take.');});
   $('play').onclick=()=>run(async()=>{
-    if(locked()||ctx.isBusy()||!notes.length)return;const through=$('playback').value,out=ctx.getOutput();if(through==='fm1'&&!out)throw Error('Connect an FM1 MIDI output, or choose Browser instrument.');
+    const playable=effectiveNotes(false);
+    if(locked()||ctx.isBusy()||!playable.length)return;const through=$('playback').value,out=ctx.getOutput();if(through==='fm1'&&!out)throw Error('Connect an FM1 MIDI output, or choose Browser instrument.');
     if(through==='browser'){previewContext??=new AudioContext();await previewContext.resume();}
     if(locked()||ctx.isBusy())return;
     setMode('playing');playStarted=performance.now();$('midi-status').textContent=through==='fm1'?'Playing notes through the connected FM1.':'Playing a simple browser synth/drum sketch; use Connected FM1 or record Audio for the actual sound.';
-    for(const n of cleanNotes(notes)){
+    for(const n of playable){
       const key=n.id;
       schedule(()=>{
         if(through==='fm1'){
@@ -146,12 +191,13 @@ export function initStudio(ctx){
         playVoices.delete(key);
       },(n.start+n.duration)*1000);
     }
-    schedule(stop,(Math.max(...notes.map(n=>n.start+n.duration))+.15)*1000);
+    schedule(stop,(Math.max(...playable.map(n=>n.start+n.duration))+.15)*1000);
   });
   const project=()=>({schema:'fm1-dock/studio/1',name:$('name').value.trim()||'FM1 take',created:new Date().toISOString(),notes:cleanNotes(notes).map(n=>({...n,channel:n.channel+1})),audioIncluded:false});
   $('save').onclick=()=>run(async()=>{if(!notes.length)throw Error('Record or add some notes first.');await ctx.saveProject(project());ctx.notice('Notes saved to your laptop library. Audio takes must be downloaded separately as WAV.');});
   $('json').onclick=()=>run(()=>download(name()+'.json',JSON.stringify(project(),null,2),'application/json'));
-  $('midi-export').onclick=()=>run(()=>download(name()+'.mid',midiFile(notes),'audio/midi'));
+  $('midi-multitrack').onclick=()=>run(()=>{const exp=effectiveNotes(false);if(!exp.length)throw Error('No unmuted notes to export.');download(name()+'-multitrack.mid',midiFileMultiTrack(exp,grooveSettings().bpm),'audio/midi');});
+  $('midi-export').onclick=()=>run(()=>{const exp=effectiveNotes(false);if(!exp.length)throw Error('No unmuted notes to export.');download(name()+'.mid',midiFile(exp,grooveSettings().bpm),'audio/midi');});
   $('import').onchange=()=>run(async()=>{const f=$('import').files[0];if(!f)return;if(f.size>3*1024*1024)throw Error('Project file is too large.');const p=JSON.parse(await f.text());if(p.schema!=='fm1-dock/studio/1')throw Error('Choose an FM1 Studio project JSON file.');notes=cleanNotes(p.notes.map(n=>({...n,channel:n.channel-1})));$('name').value=String(p.name||'Imported take').slice(0,100);select(null);refreshButtons();$('midi-status').textContent=`Opened ${notes.length} notes. Audio is not part of this project file.`;});
   $('midi-tab').onclick=()=>tab(false);$('audio-tab').onclick=()=>tab(true);
   function tab(audio){$('midi-pane').hidden=audio;$('audio-pane').hidden=!audio;$('midi-tab').setAttribute('aria-selected',String(!audio));$('audio-tab').setAttribute('aria-selected',String(audio));if(audio)wave();else drawRoll();}
@@ -173,7 +219,7 @@ export function initStudio(ctx){
     finally{temporary?.getTracks().forEach(t=>t.stop());audioPending=false;ctx.setBusy?.(false,false);refreshButtons();}
   });
   $('audio-input').onchange=refreshButtons;
-  async function decodeAudio(blob){audioContext??=new AudioContext();audioBuffer=await audioContext.decodeAudioData(await blob.arrayBuffer());$('audio-start').value=0;$('audio-end').value=audioBuffer.duration.toFixed(3);if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('audio-player').src=audioUrl;wave();refreshButtons();}
+  async function decodeAudio(blob){audioContext??=new AudioContext();audioBuffer=await audioContext.decodeAudioData(await blob.arrayBuffer());slices=[];$('audio-start').value=0;$('audio-end').value=audioBuffer.duration.toFixed(3);if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('audio-player').src=audioUrl;renderSlices();}
   $('audio-record').onclick=()=>run(async()=>{
     if(locked()||ctx.isBusy())throw Error('Finish the current operation first.');
     if(!$('audio-input').value)throw Error('Find audio inputs and choose the FM1 first.');
@@ -219,7 +265,65 @@ export function initStudio(ctx){
   $('audio-export').onclick=()=>run(()=>download(name()+'.wav',trimmed(),'audio/wav'));
   $('audio-preview').onclick=()=>run(()=>{const bytes=trimmed();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));$('audio-player').src=audioUrl;return $('audio-player').play();});
   $('audio-start').oninput=wave;$('audio-end').oninput=wave;
-  function wave(){const c=$('wave'),g=c.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#777';g.beginPath();g.moveTo(0,c.height/2);g.lineTo(c.width,c.height/2);g.stroke();if(!audioBuffer){g.fillStyle='#999';g.font='14px monospace';g.fillText('Your waveform will appear here.',24,88);return;}const data=audioBuffer.getChannelData(0),chunk=Math.max(1,Math.floor(data.length/c.width));g.strokeStyle='#eee';g.beginPath();for(let x=0;x<c.width;x++){let min=1,max=-1;for(let i=x*chunk;i<Math.min(data.length,(x+1)*chunk);i++){min=Math.min(min,data[i]);max=Math.max(max,data[i]);}g.moveTo(x,(1-max)*c.height/2);g.lineTo(x,(1-min)*c.height/2);}g.stroke();const start=Number($('audio-start').value)/audioBuffer.duration*c.width,end=Number($('audio-end').value)/audioBuffer.duration*c.width;g.fillStyle='#ffffff20';g.fillRect(start,0,end-start,c.height);}
+  function wave(){const c=$('wave'),g=c.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#777';g.beginPath();g.moveTo(0,c.height/2);g.lineTo(c.width,c.height/2);g.stroke();if(!audioBuffer){g.fillStyle='#999';g.font='14px monospace';g.fillText('Your waveform will appear here.',24,88);return;}const data=audioBuffer.getChannelData(0),chunk=Math.max(1,Math.floor(data.length/c.width));g.strokeStyle='#eee';g.beginPath();for(let x=0;x<c.width;x++){let min=1,max=-1;for(let i=x*chunk;i<Math.min(data.length,(x+1)*chunk);i++){min=Math.min(min,data[i]);max=Math.max(max,data[i]);}g.moveTo(x,(1-max)*c.height/2);g.lineTo(x,(1-min)*c.height/2);}g.stroke();const start=Number($('audio-start').value)/audioBuffer.duration*c.width,end=Number($('audio-end').value)/audioBuffer.duration*c.width;g.fillStyle='#ffffff20';g.fillRect(start,0,end-start,c.height);
+    if(slices.length){g.font='10px monospace';slices.forEach((s,idx)=>{const x=s.start/audioBuffer.duration*c.width;g.strokeStyle='#f59e0b';g.beginPath();g.moveTo(x,0);g.lineTo(x,c.height);g.stroke();g.fillStyle='#f59e0b';g.fillText(String(idx+1).padStart(2,'0'),x+3,12);});}
+  }
+  const audioChannels=()=>Array.from({length:Math.min(2,audioBuffer.numberOfChannels)},(_,i)=>audioBuffer.getChannelData(i));
+  function auditionSlice(slice,card){
+    if(!audioBuffer)return;
+    audioContext??=new AudioContext();
+    audioContext.resume().then(()=>{
+      const src=audioContext.createBufferSource();src.buffer=audioBuffer;src.connect(audioContext.destination);
+      const dur=Math.max(0.01,slice.end-slice.start);
+      card?.classList.add('playing');
+      src.onended=()=>card?.classList.remove('playing');
+      src.start(0,slice.start,dur);
+    });
+  }
+  function renderSlices(){
+    const box=$('slice-pads'),pill=$('slicer-budget');if(!box||!pill)return;
+    box.replaceChildren();
+    if(!slices.length){pill.textContent='No slices yet';pill.className='studio-budget-pill';refreshButtons();wave();return;}
+    const b=slotBudget(slices,$('slice-slot').value==='double');
+    pill.textContent=`${slices.length} pads · ${b.totalSeconds}s / ${b.limitSeconds}s (${b.percent}%) · ${b.fits?'Fits '+b.slotName:'Exceeds '+b.slotName}`;
+    pill.className='studio-budget-pill '+(b.fits?'ok':'over');
+    slices.forEach((s,idx)=>{
+      const pad=document.createElement('div');pad.className='studio-slice-pad';pad.tabIndex=0;pad.role='button';
+      const top=document.createElement('div');top.className='studio-slice-top';
+      const num=document.createElement('span');num.textContent=`PAD ${String(idx+1).padStart(2,'0')}`;
+      const dur=document.createElement('span');dur.textContent=`${(s.end-s.start).toFixed(2)}s`;
+      top.append(num,dur);
+      const title=document.createElement('div');title.className='studio-slice-name';title.textContent=s.label;
+      const acts=document.createElement('div');acts.className='studio-slice-actions';
+      const playBtn=document.createElement('button');playBtn.type='button';playBtn.textContent='▶';playBtn.title='Audition pad';
+      playBtn.onclick=e=>{e.stopPropagation();auditionSlice(s,pad);};
+      const wavBtn=document.createElement('button');wavBtn.type='button';wavBtn.textContent='↓ WAV';wavBtn.title='Download pad WAV';
+      wavBtn.onclick=e=>{e.stopPropagation();run(()=>{const wav=sliceToWav(audioChannels(),audioBuffer.sampleRate,s,{normalize:$('slice-norm').checked});const slug=s.label.toLowerCase().replace(/[^a-z0-9]+/g,'-');download(`${String(idx+1).padStart(2,'0')}-${slug}.wav`,wav,'audio/wav');});};
+      const rmBtn=document.createElement('button');rmBtn.type='button';rmBtn.textContent='×';rmBtn.title='Remove pad';
+      rmBtn.onclick=e=>{e.stopPropagation();slices.splice(idx,1);renderSlices();};
+      acts.append(playBtn,wavBtn,rmBtn);
+      pad.append(top,title,acts);
+      pad.onclick=()=>auditionSlice(s,pad);
+      pad.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();auditionSlice(s,pad);}};
+      box.append(pad);
+    });
+    refreshButtons();wave();
+  }
+  $('slice-run').onclick=()=>run(()=>{
+    if(!audioBuffer)throw Error('Record or open an audio file first.');
+    const mode=$('slice-mode').value,mono=audioBuffer.getChannelData(0);
+    if(mode==='transients')slices=detectTransients(mono,audioBuffer.sampleRate,{maxSlices:16,sensitivity:Number($('slice-sens').value)||0.55});
+    else slices=sliceEqual(audioBuffer.duration,Number(mode.split('-')[1])||16,mono,audioBuffer.sampleRate);
+    renderSlices();
+    ctx.notice(`Created ${slices.length} zero-crossing sample pads.`);
+  });
+  $('slice-slot').onchange=renderSlices;
+  $('slice-zip').onclick=()=>run(()=>{
+    if(!audioBuffer||!slices.length)throw Error('Slice audio first.');
+    const zip=buildSloopKitZip(audioChannels(),audioBuffer.sampleRate,slices,{kitName:name(),normalize:$('slice-norm').checked,doubleSlot:$('slice-slot').value==='double'});
+    download(name()+'-sloop-kit.zip',zip,'application/zip');
+    ctx.notice(`Exported ${slices.length}-pad SLOOP kit ZIP (${zip.length.toLocaleString()} bytes).`);
+  });
   function showInstruments(){
     const box=$('track-cards');box.replaceChildren();
     if(snapshot){
