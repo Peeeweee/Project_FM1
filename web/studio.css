@@ -54,3 +54,34 @@
   .studio-keyboard .studio-key{font-size:12px}
   .studio-track span:first-child,.studio-track span:last-child{font-size:10px}
 }
+
+/* Multi-track lanes, groove/quantize bar, and DAW stem buttons */
+.studio-groove-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:14px 0 10px;padding:12px 14px;border:1px solid var(--c-e5e5e5);border-radius:8px;background:var(--c-f8f8f6)}
+.studio-groove-bar label{margin:0;min-width:95px;font-size:11px;display:flex;flex-direction:column;gap:4px}
+.studio-groove-bar input,.studio-groove-bar select{min-height:34px;padding:5px 8px;font-size:12px}
+.studio-groove-bar button{min-height:34px;padding:6px 12px;font-size:11px}
+.studio-lanes{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 12px}
+.studio-lane-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--c-d8d8d8);border-radius:999px;background:var(--c-ffffff);color:var(--c-171717);font:11px var(--font-mono);cursor:pointer}
+.studio-lane-chip.active{border-color:var(--c-171717);background:var(--c-171717);color:var(--c-ffffff)}
+.studio-lane-chip.muted{opacity:.55;text-decoration:line-through}
+.studio-lane-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.studio-lane-mute{margin-left:2px;padding:1px 5px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;font:9px var(--font-mono);cursor:pointer;min-height:0}
+.studio-stem-buttons{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.studio-stem-buttons button{font-size:11px;min-height:32px;padding:5px 10px}
+
+/* Sample Slicer & 16-Pad SLOOP Kit Creator */
+.studio-slicer{margin-top:22px;padding-top:18px;border-top:1px solid var(--c-e5e5e5)}
+.studio-slicer-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.studio-slicer-head h3{margin:0;font-size:17px}
+.studio-budget-pill{font:11px var(--font-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--c-d8d8d8);background:var(--c-f4f4f2);color:var(--c-171717)}
+.studio-budget-pill.ok{border-color:#2e7d32;color:#2e7d32;background:rgba(46,125,50,.08)}
+.studio-budget-pill.over{border-color:#c62828;color:#c62828;background:rgba(198,40,40,.08)}
+.studio-slice-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.studio-slice-pad{border:1px solid var(--c-d8d8d8);border-radius:8px;padding:10px;background:var(--c-f8f8f6);display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s,background .15s}
+.studio-slice-pad:hover{border-color:var(--c-171717);background:var(--c-ffffff)}
+.studio-slice-pad.playing{border-color:#f59e0b;background:rgba(245,158,11,.12)}
+.studio-slice-top{display:flex;justify-content:space-between;align-items:center;font:10px var(--font-mono);color:var(--c-707070)}
+.studio-slice-name{font-weight:700;font-size:13px}
+.studio-slice-actions{display:flex;gap:5px;margin-top:2px}
+.studio-slice-actions button{font-size:10px;min-height:26px;padding:2px 7px}
+@media(max-width:760px){.studio-slice-pads{grid-template-columns:repeat(2,minmax(0,1fr))}}
