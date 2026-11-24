@@ -4,7 +4,7 @@ import math
 import re
 import blacksmith
 import blacksmith_build
-from catalog import load_catalog, save_catalog, refresh_entry, cache_package, fwsc_info, SLOOP_SHA, SLOOP_PRODUCT, install_builds, reviewed_build
+from catalog import load_catalog, save_catalog, refresh_entry, cache_package, sync_hub, fwsc_info, SLOOP_SHA, SLOOP_PRODUCT, install_builds, reviewed_build
 import base64
 import hashlib
 import json
@@ -243,8 +243,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,(ROOT/'web/vendor'/name).read_bytes(),'text/javascript')
             return self.respond(404,{'error':'Not found'})
         static = {'/theme.js': ('theme.js','text/javascript'), '/telemetry.mjs': ('telemetry.mjs','text/javascript'), '/preview-render.mjs': ('preview-render.mjs','text/javascript'), '/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript'),
-                  '/studio.js': ('studio.js', 'text/javascript'), '/studio-core.mjs': ('studio-core.mjs', 'text/javascript'), '/studio.css': ('studio.css', 'text/css'), '/kinetic.js': ('kinetic.js','text/javascript'), '/updater.mjs': ('updater.mjs', 'text/javascript'), '/install.mjs': ('install.mjs', 'text/javascript'), '/catalog-ui.js': ('catalog-ui.js', 'text/javascript'), '/protocol.mjs': ('protocol.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css')}
-        static.update({'/blacksmith.js': ('blacksmith.js','text/javascript'), '/blacksmith.css': ('blacksmith.css','text/css'), '/forge-sounds.mjs': ('forge-sounds.mjs','text/javascript'), '/forge-install.mjs': ('forge-install.mjs','text/javascript'), '/favicon.svg': ('favicon.svg','image/svg+xml'), '/favicon.ico': ('favicon.ico','image/x-icon'), '/app-icon.png': ('app-icon.png','image/png')})
+                  '/studio.js': ('studio.js', 'text/javascript'), '/studio-core.mjs': ('studio-core.mjs', 'text/javascript'), '/slicer-core.mjs': ('slicer-core.mjs', 'text/javascript'), '/studio.css': ('studio.css', 'text/css'), '/kinetic.js': ('kinetic.js','text/javascript'), '/updater.mjs': ('updater.mjs', 'text/javascript'), '/install.mjs': ('install.mjs', 'text/javascript'), '/catalog-ui.js': ('catalog-ui.js', 'text/javascript'), '/protocol.mjs': ('protocol.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css')}
+        static.update({'/blacksmith.js': ('blacksmith.js','text/javascript'), '/blacksmith.css': ('blacksmith.css','text/css'), '/forge-sounds.mjs': ('forge-sounds.mjs','text/javascript'), '/forge-install.mjs': ('forge-install.mjs','text/javascript'), '/dx7.mjs': ('dx7.mjs', 'text/javascript'), '/dx7-ui.js': ('dx7-ui.js', 'text/javascript'), '/dx7.css': ('dx7.css', 'text/css'), '/diagnostics-core.mjs': ('diagnostics-core.mjs', 'text/javascript'), '/diagnostics-ui.js': ('diagnostics-ui.js', 'text/javascript'), '/diagnostics.css': ('diagnostics.css', 'text/css'), '/favicon.svg': ('favicon.svg','image/svg+xml'), '/favicon.ico': ('favicon.ico','image/x-icon'), '/app-icon.png': ('app-icon.png','image/png')})
         if route in static:
             name, mime = static[route]
             return self.respond(200, (ROOT / 'web' / name).read_bytes(), mime)
@@ -267,6 +267,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(201, meta)
             if self.path == '/api/catalog/cache':
                 return self.respond(201, cache_package(DATA, obj.get('id'), obj.get('url'), store_asset))
+            if self.path == '/api/catalog/sync':
+                items = load_catalog(DATA)
+                added = sync_hub(items)
+                with LOCK:
+                    save_catalog(DATA, items)
+                return self.respond(200, {'added': added})
             if self.path == '/api/catalog/refresh':
                 items = load_catalog(DATA)
                 entry = next((e for e in items if e['id'] == obj.get('id')), None)
