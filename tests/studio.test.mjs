@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {NoteRecorder,cleanNotes,midiFile,wavFile,editorFrame,editorReply,infoReply,trackReply} from '../web/studio-core.mjs';
+import {NoteRecorder,cleanNotes,midiFile,midiFileMultiTrack,exportChannelStems,groupTracks,quantizeNotes,wavFile,editorFrame,editorReply,infoReply,trackReply} from '../web/studio-core.mjs';
 test('live recorder preserves free timing, note lengths and leading silence',()=>{
  const r=new NoteRecorder();r.start(1000);r.message([144,60,100],1234);r.message([128,60,0],1678);r.message([145,64,70],1900);const out=r.stop(2200);
  assert.equal(out.length,2);assert.equal(out[0].start,.234);assert.ok(Math.abs(out[0].duration-.444)<1e-10);assert.equal(out[1].channel,1);assert.ok(Math.abs(out[1].duration-.3)<1e-10);
@@ -25,3 +25,78 @@ test('SLOOP info and selected track parsing are bounded',()=>{
 });
 
 test('duplicate imported note IDs are rejected',()=>{const n={id:'same',start:0,duration:1,pitch:60,velocity:90,channel:0};assert.throws(()=>cleanNotes([n,{...n,start:2}]),/unique ID/);});
+
+test('groupTracks splits multi-channel SLOOP notes into labeled, color-coded tracks',()=>{
+ const notes=[
+  {id:'n1',start:0,duration:.25,pitch:36,velocity:110,channel:9,instrument:{kind:'drum',source:'device',track:4,preset:'808 Kit'}},
+  {id:'n2',start:.5,duration:.5,pitch:48,velocity:95,channel:0,instrument:{kind:'melodic',source:'device',track:1,engine:'FM6',preset:'BASS 1'}},
+  {id:'n3',start:1,duration:.5,pitch:60,velocity:90,channel:1,instrument:{kind:'melodic',source:'device',track:2,engine:'ANALOG',preset:'LEAD 1'}}
+ ];
+ const tracks=groupTracks(notes);
+ assert.equal(tracks.length,3);
+ assert.equal(tracks[0].channelNumber,1);
+ assert.match(tracks[0].label,/Track 1.*BASS 1.*Ch 1/);
+ assert.equal(tracks[2].kind,'drum');
+ assert.equal(tracks[2].channelNumber,10);
+ assert.equal(new Set(tracks.map(t=>t.color)).size,3);
+});
+
+test('quantizeNotes snaps to grid with strength and MPC swing non-destructively',()=>{
+ const raw=[
+  {id:'a',start:.02,duration:.2,pitch:60,velocity:100,channel:0},
+  {id:'b',start:.13,duration:.2,pitch:62,velocity:100,channel:0}
+ ];
+ const off=quantizeNotes(raw,{bpm:120,grid:'off',swing:50,strength:100});
+ assert.equal(off[0].start,.02);
+ assert.equal(off[1].start,.13);
+ const q100=quantizeNotes(raw,{bpm:120,grid:'1/16',swing:0,strength:100});
+ assert.ok(Math.abs(q100[0].start-0)<1e-9);
+ assert.ok(Math.abs(q100[1].start-.125)<1e-9);
+ const q50=quantizeNotes(raw,{bpm:120,grid:'1/16',swing:0,strength:50});
+ assert.ok(Math.abs(q50[0].start-.01)<1e-9);
+ const swung=quantizeNotes(raw,{bpm:120,grid:'1/16',swing:100,strength:100});
+ assert.ok(Math.abs(swung[0].start-0)<1e-9);
+ assert.ok(Math.abs(swung[1].start-.1875)<1e-9);
+ assert.equal(raw[0].start,.02);
+});
+
+test('midiFileMultiTrack exports valid SMF Type 1 with tempo conductor and named per-channel tracks',()=>{
+ const notes=[
+  {id:'b1',start:0,duration:.5,pitch:36,velocity:100,channel:0,instrument:{kind:'melodic',source:'device',track:1,preset:'FM Bass'}},
+  {id:'d1',start:.25,duration:.1,pitch:38,velocity:115,channel:9,instrument:{kind:'drum',source:'device',track:4,preset:'909 Kit'}}
+ ];
+ const bytes=midiFileMultiTrack(notes,128);
+ const v=new DataView(bytes.buffer);
+ assert.equal(new TextDecoder().decode(bytes.slice(0,4)),'MThd');
+ assert.equal(v.getUint16(8),1); // SMF Format 1
+ assert.equal(v.getUint16(10),3); // 1 conductor + 2 channel tracks
+ assert.equal(v.getUint16(12),480); // PPQ
+ let offset=14,chunks=0;
+ while(offset<bytes.length){
+  assert.equal(new TextDecoder().decode(bytes.slice(offset,offset+4)),'MTrk');
+  const len=v.getUint32(offset+4);
+  const end=offset+8+len;
+  assert.deepEqual(Array.from(bytes.slice(end-4,end)),[0,255,47,0]);
+  offset=end;chunks++;
+ }
+ assert.equal(chunks,3);
+ assert.equal(offset,bytes.length);
+ const ascii=new TextDecoder('latin1').decode(bytes);
+ assert.match(ascii,/FM1-Dock Tempo/);
+ assert.match(ascii,/Track 1.*FM Bass/);
+ assert.match(ascii,/Track 4.*909 Kit/);
+});
+
+test('exportChannelStems builds separate valid MIDI files per channel',()=>{
+ const notes=[
+  {id:'a',start:0,duration:.25,pitch:60,velocity:90,channel:0},
+  {id:'b',start:.5,duration:.25,pitch:36,velocity:100,channel:9,instrument:{kind:'drum',source:'manual',preset:'808'}}
+ ];
+ const stems=exportChannelStems(notes,120);
+ assert.equal(stems.length,2);
+ assert.equal(stems[0].channelNumber,1);
+ assert.equal(stems[1].channelNumber,10);
+ assert.match(stems[0].filename,/\.mid$/);
+ assert.equal(new TextDecoder().decode(stems[0].midi.slice(0,4)),'MThd');
+ assert.equal(new TextDecoder().decode(stems[1].midi.slice(0,4)),'MThd');
+});
