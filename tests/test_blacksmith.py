@@ -118,6 +118,38 @@ class BlacksmithTests(unittest.TestCase):
         r['assets']=[{'name':'x.fep','base64':'eA=='},{'name':'X.FEP','base64':'eA=='}]
         with self.assertRaises(ValueError):blacksmith.validate_recipe(r)
 
+    def test_poly4_and_drum808_voice_modes_generate_real_c(self):
+        # Backwards compatibility: missing voiceMode defaults to mono
+        clean_default = blacksmith.validate_recipe(recipe())
+        self.assertEqual(clean_default['settings']['voiceMode'], 'mono')
+
+        # 4-voice polyphonic engine
+        r_poly = recipe()
+        r_poly['layout'] = 'performance'
+        r_poly['settings'] = dict(voiceMode='poly4', gain=0.75)
+        c_poly = blacksmith.generate_sources(r_poly)['app.c']
+        self.assertIn('#define BS_POLY 4u', c_poly)
+        self.assertIn('bs_voices[BS_POLY]', c_poly)
+        self.assertIn('4-VOICE POLY  -  USB MIDI', c_poly)
+        self.assertIn('app_panic();', c_poly)
+
+        # 808 analog drum machine engine
+        r_drum = recipe()
+        r_drum['layout'] = 'performance'
+        r_drum['settings'] = dict(voiceMode='drum808', gain=0.9)
+        c_drum = blacksmith.generate_sources(r_drum)['app.c']
+        self.assertIn('#define BS_DRUMS 4u', c_drum)
+        self.assertIn('bs_drums[BS_DRUMS]', c_drum)
+        self.assertIn('808 Kick', c_drum)
+        self.assertIn('808 Cowbell', c_drum)
+        self.assertIn('808 DRUM KIT  -  USB MIDI', c_drum)
+
+        # Invalid voice mode rejected
+        r_bad = recipe()
+        r_bad['settings'] = dict(voiceMode='invalid-engine')
+        with self.assertRaises(ValueError):
+            blacksmith.validate_recipe(r_bad)
+
     def test_saved_zip_round_trip_integrity_and_path_isolation(self):
         with tempfile.TemporaryDirectory() as d:
             meta=blacksmith.save_project(d,recipe());self.assertFalse(meta['compiled']);self.assertFalse(meta['installable'])
