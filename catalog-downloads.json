@@ -2,27 +2,324 @@
   "skiff": [
     {
       "name": "skiff-2.2.fwsc",
-      "url": "https://github.com/illuminus5/skiff/releases/download/v2.2/skiff-2.2.fwsc",
+      "url": "https://thefirmwarehub.com/fw/skiff-2.2.fwsc",
       "sha256": "4412ecae63f69f5d288a6d78029272d3685488c4ad3e3be7cd484403429fc3d9",
       "size": 610429,
+      "product": "FM-1_722",
+      "source": "Firmware Hub",
       "adapter": null
     }
   ],
   "coralflower": [
     {
       "name": "coralflower-0.6.1.fwsc",
-      "url": "https://github.com/FicusFicusov/CoralFlower/releases/download/v0.6.1/coralflower-0.6.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/coralflower-0.6.1.fwsc",
       "sha256": "de41c96a0979927d921a99064aca1b43cb871a5ab10736342abf22cab2845a22",
       "size": 610313,
+      "product": "FM-1_930",
+      "source": "Firmware Hub",
       "adapter": null
     }
   ],
   "mutable-dreams": [
     {
-      "name": "Mutable-Dreams-1.4.0.fwsc",
-      "url": "https://github.com/kidbee85-beep/mutable-dreams/releases/download/v1.4/Mutable-Dreams-1.4.0.fwsc",
+      "name": "mutable-1.4.fwsc",
+      "url": "https://thefirmwarehub.com/fw/mutable-1.4.fwsc",
       "sha256": "d6682e1433f581285333f23629be20b96a595707776c6359d22d14e6542d6bda",
       "size": 610136,
+      "product": "FM-1_710010400",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "orbit": [
+    {
+      "name": "orbit-1.0.1B.fwsc",
+      "url": "https://thefirmwarehub.com/fw/orbit-1.0.1B.fwsc",
+      "sha256": "7309faae591d43cc21490c5a465dc4143ac4e3939c4482c8a1214bc16d61e164",
+      "size": 610032,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "sloop": [
+    {
+      "name": "sloop-2.8.5.fwsc",
+      "url": "https://thefirmwarehub.com/fw/sloop-2.8.5.fwsc",
+      "sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+      "size": 610076,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "felucca": [
+    {
+      "name": "felucca-1.8.2-beta.fwsc",
+      "url": "https://thefirmwarehub.com/fw/felucca-1.8.2-beta.fwsc",
+      "sha256": "b57724fff5a9b55b67d6f8a7d852e68d5d5814ed6fb769ec80a274fb44958e12",
+      "size": 610286,
+      "product": "FM-1_918",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "amb1": [
+    {
+      "name": "amb-1.3.2.fwsc",
+      "url": "https://thefirmwarehub.com/fw/amb-1.3.2.fwsc",
+      "sha256": "a949a6a2a1ced8b3857d156ad0409a55e6ba53bbdd4094d0a38f2779364064f3",
+      "size": 614938,
+      "product": "FM-1_7010302",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "aisling": [
+    {
+      "name": "aisling-1.0.fwsc",
+      "url": "https://thefirmwarehub.com/fw/aisling-1.0.fwsc",
+      "sha256": "5347cb25739690795fd37d0d0ebd38d43fccb5deac6495e57c81ca997dd794d2",
+      "size": 609666,
+      "product": "FM-1_353010000",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "386dx": [
+    {
+      "name": "386dx-2.0.fwsc",
+      "url": "https://thefirmwarehub.com/fw/386dx-2.0.fwsc",
+      "sha256": "2ba90c24c0586c7519bc524113a9727e43fec60dd3314ddc245179833871e059",
+      "size": 609406,
+      "product": "FM-1_386020000",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "clipper": [
+    {
+      "name": "clipper-1.3.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/clipper-1.3.1.fwsc",
+      "sha256": "b29d53498a7bc40eb6d8409270b15b53576a6d116c2839217ac6210bf96e752a",
+      "size": 610105,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "x0x": [
+    {
+      "name": "x0x-1.2.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/x0x-1.2.1.fwsc",
+      "sha256": "b0039140d54459d678e27b4101895018d3e127f16ee9e1f1e432459d772b3827",
+      "size": 609682,
+      "product": "FM-1_9010201",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "melodee": [
+    {
+      "name": "melodee-1.6.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/melodee-1.6.1.fwsc",
+      "sha256": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+      "size": 668948,
+      "product": "FM-1_91061",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "fmini": [
+    {
+      "name": "fmini-2.2.0.fwsc",
+      "url": "https://thefirmwarehub.com/fw/fmini-2.2.0.fwsc",
+      "sha256": "bb6073766c5b1116ffb13bebf8d73aecb74ae4b3f5caaf871eca9c91e32e69fd",
+      "size": 610082,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "fomni": [
+    {
+      "name": "fomni-0.4.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/fomni-0.4.1.fwsc",
+      "sha256": "f937b807da1cfe13d43bef86c2469fa45d6a88b2b3a7f4b6f5b9741bdb0351ab",
+      "size": 609659,
+      "product": "FM-1_8000401",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "bb1": [
+    {
+      "name": "bb1-2.1.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/bb1-2.1.1.fwsc",
+      "sha256": "c03fae90e0eb7a9379cacc7f29ac8ac8caa373259ecf09acb03675c786904338",
+      "size": 610086,
+      "product": "FM-1_92200201",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "dxsloop": [
+    {
+      "name": "sloopdx-4.0.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/sloopdx-4.0.1.fwsc",
+      "sha256": "cebc88c0f996f338d4741502ec7f99d05ecb9c6de3715ab674401a14d6a255d7",
+      "size": 610154,
+      "product": "FM-1_940",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "ghoulbox": [
+    {
+      "name": "ghoulbox-2.4.fwsc",
+      "url": "https://thefirmwarehub.com/fw/ghoulbox-2.4.fwsc",
+      "sha256": "92630ae278d4a0b4233ff2512b62ad9b5dbe976a4c9083046222d9293a8df749",
+      "size": 610086,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "choralroot": [
+    {
+      "name": "choralroot-0.29.2.fwsc",
+      "url": "https://thefirmwarehub.com/fw/choralroot-0.29.2.fwsc",
+      "sha256": "b96afe10c09ba241b25d18ceff9570183495412ccf94050f1e1cb9a75ace09cc",
+      "size": 610313,
+      "product": "FM-1_920",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "hortator": [
+    {
+      "name": "hortator-bt-1.0.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/hortator-bt-1.0.1.fwsc",
+      "sha256": "3d5fc15367945576cc590dac20269b108658fd592200b9e4c3626f9b7c8aab61",
+      "size": 609649,
+      "product": "FM-1_900",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "fimba": [
+    {
+      "name": "fimba-0.6.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/fimba-0.6.1.fwsc",
+      "sha256": "2ce744411ab6142a27e5c6238b8eb2f3875ccaa1e6fc47726211bf09f1393fa7",
+      "size": 609657,
+      "product": "FM-1_8000601",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "zp12": [
+    {
+      "name": "zp12-2.5.fwsc",
+      "url": "https://thefirmwarehub.com/fw/zp12-2.5.fwsc",
+      "sha256": "fb1e6bfc01a74f145f93793fbeace8483888391be48f75aec7d423f05b6fac9d",
+      "size": 612200,
+      "product": "FM-1_975",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "obervave": [
+    {
+      "name": "obervave-3.3.2.fwsc",
+      "url": "https://thefirmwarehub.com/fw/obervave-3.3.2.fwsc",
+      "sha256": "ba54723e1ec0d40d3552fb463a384d3b9a33290e57fdf8a615f7f22fa34644a2",
+      "size": 612223,
+      "product": "FM-1_9533",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "jangada": [
+    {
+      "name": "jangada-1.0.1.fwsc",
+      "url": "https://thefirmwarehub.com/fw/jangada-1.0.1.fwsc",
+      "sha256": "c382e334057bd107294940e456e5c1140754917ba152a1958af3aa1696333588",
+      "size": 610133,
+      "product": "FM-1_910",
+      "source": "Firmware Hub",
+      "adapter": null
+    }
+  ],
+  "ambwave": [
+    {
+      "name": "ambwave-0.1.0.fwsc",
+      "url": "https://github.com/mentalcells/ambwave/releases/download/v0.1.0/ambwave-0.1.0.fwsc",
+      "sha256": "4605411cfa91ba5143c79523837db7b09a19abf2bf4bf3f2a40e95c1b81a2933",
+      "size": 609849,
+      "product": "FM-1_900",
+      "source": "Creator release",
+      "adapter": null
+    }
+  ],
+  "optimist": [
+    {
+      "name": "optimist-0.2-drum-machines.fwsc",
+      "url": "https://github.com/w0ts/optimist/releases/download/v0.2/optimist-0.2-drum-machines.fwsc",
+      "sha256": "3682292e50b1b30b27dbca42f6ad516206db1979f823db5a658de802731f7097",
+      "size": 610819,
+      "product": "FM-1_722",
+      "source": "Creator release",
+      "adapter": null
+    },
+    {
+      "name": "optimist-0.2-synths-2.fwsc",
+      "url": "https://github.com/w0ts/optimist/releases/download/v0.2/optimist-0.2-synths-2.fwsc",
+      "sha256": "f47c8ab075a8cc4cdc6eb4e68a4dda31e12f5287611914b285a738c4710dcdbb",
+      "size": 610819,
+      "product": "FM-1_722",
+      "source": "Creator release",
+      "adapter": null
+    },
+    {
+      "name": "optimist-0.2-synths.fwsc",
+      "url": "https://github.com/w0ts/optimist/releases/download/v0.2/optimist-0.2-synths.fwsc",
+      "sha256": "926f08a95fa0e00f988bfd73f82fd8df130b9a8e4aa95a98e3aca925ec9b89a7",
+      "size": 610819,
+      "product": "FM-1_722",
+      "source": "Creator release",
+      "adapter": null
+    },
+    {
+      "name": "optimist-0.2-synths_USBaudio_BTaudio_BTmidi.fwsc",
+      "url": "https://github.com/w0ts/optimist/releases/download/v0.2/optimist-0.2-synths_USBaudio_BTaudio_BTmidi.fwsc",
+      "sha256": "9b9176fc45873d47b58750a31ce9ee30ecd3522846d4c17bbc278af1522b36b1",
+      "size": 610819,
+      "product": "FM-1_722",
+      "source": "Creator release",
+      "adapter": null
+    }
+  ],
+  "saadet": [
+    {
+      "name": "saadet-1.0.0.fwsc",
+      "url": "https://github.com/keremimo/saadet/releases/download/v1.0.0/saadet-1.0.0.fwsc",
+      "sha256": "3cd97192c10d1e41af6307178eb1774123b1a3ed13b0dd49a34f6bddb1fa7ca1",
+      "size": 611490,
+      "product": "FM-1_9010000",
+      "source": "Creator release",
+      "adapter": null
+    }
+  ],
+  "stock": [
+    {
+      "name": "FM-1-V16.fwsc",
+      "url": "https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc",
+      "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+      "size": 718196,
+      "product": "FM-1_016",
+      "source": "M-VAVE official",
       "adapter": null
     }
   ]
