@@ -55,6 +55,20 @@ export function initCatalog(ctx){
       if(install)await prepare(record);return record;
     }finally{working=false;render();}
   }
+  async function downloadSaved(item){
+    const bytes=await getBytes(item),url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    const a=el('a');a.href=url;a.download=item.originalName;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  async function downloadPackage(entry,asset){
+    const item=await cache(entry,asset);
+    await downloadSaved(item);
+    ctx.notice(`${asset.name} downloaded. Keep a copy for offline use.`);
+  }
+  async function syncDownloads(){
+    working=true;render();
+    try{const result=await ctx.api('/api/catalog/sync',{});await reload();ctx.notice(result.added?`${result.added} new firmware downloads found.`:'Firmware downloads are up to date.');}
+    finally{working=false;render();}
+  }
   async function getBytes(item){
     const r=await fetch(`/api/download/${item.id}`);if(!r.ok)throw Error('Local package failed integrity checks');
     return new Uint8Array(await r.arrayBuffer());
@@ -130,7 +144,7 @@ export function initCatalog(ctx){
     if(entry.preview){credits.append(el('p',entry.preview.caption+' · '+entry.preview.license,'detail-credit'),link('Preview source ↗',entry.preview.source));}
     else credits.append(el('p','The creator has not supplied a screen preview.'));
     visual.append(credits);
-    const badge=el('span',native(entry)?'Install here':'Creator installer','install-badge');
+    const badge=el('span',native(entry)?'Install here':choices(entry).length?'Download ready':'Creator download','install-badge');
     panel.append(el('p',entry.category+' / '+(entry.creator||entry.repo.split('/')[0]),'eyebrow'),badge,el('p',entry.description,'detail-description'));
     const list=choices(entry);
     if(list.length){
@@ -138,18 +152,20 @@ export function initCatalog(ctx){
       list.forEach((a,i)=>{const b=approved(a);choose.add(new Option((b?b.label:a.name)+(stored(a)?' · Saved':''),String(i)));});label.append(choose);panel.append(label);
       const info=el('p',null,'build-state'),acts=el('div',null,'detail-primary-actions');
       const install=action('Review install',()=>cache(entry,list[Number(choose.value)],true),'primary');
-      const save=action('Save to laptop',async()=>{await cache(entry,list[Number(choose.value)]);showDetail(entries.find(e=>e.id===entry.id));});
-      const creator=link('Creator installer ↗',entry.installer);
+      const save=action('Save offline',async()=>{await cache(entry,list[Number(choose.value)]);showDetail(entries.find(e=>e.id===entry.id));});
+      const download=action('Download .fwsc',()=>downloadPackage(entry,list[Number(choose.value)]));
+      const creator=link('Creator’s install page ↗',entry.installer);
       const update=()=>{
         const a=list[Number(choose.value)],b=approved(a),local=stored(a);choose.disabled=working;
         install.hidden=!b;install.textContent=local?'Review install':'Save & review install';install.disabled=working;
-        creator.hidden=!!b;save.disabled=working||!!local;save.textContent=local?'Saved ✓':'Save to laptop';
-        badge.textContent=b?'Install here':'Creator installer';
-        info.textContent=b?`${local?'Saved offline':'Download required'} · Exact build checked · Hardware test pending`:`${local?'Saved offline':'Download available'} · Installation uses the creator’s tool`;
+        save.disabled=working||!!local;save.textContent=local?'Saved offline ✓':'Save offline';
+        download.disabled=working;
+        badge.textContent=b?'Install here':'Download ready';
+        info.textContent=b?`${local?'Saved offline':'Package available'} · In-app installation supported for this exact build`:`${local?'Saved offline':'Package available'} · Install with the creator’s instructions`;
       };
-      choose.onchange=update;updateDetail=update;acts.append(install,save,creator);panel.append(info,acts);update();
+      choose.onchange=update;updateDetail=update;acts.append(install,download,save,creator);panel.append(info,acts);update();
     }else{
-      panel.append(el('p','This firmware uses its creator’s installer.','build-state'),link('Creator installer ↗',entry.installer));
+      panel.append(el('p','No verified package is listed yet. Get the download or installer from its creator.','build-state'),link('Get from creator ↗',entry.installer));
     }
     const more=el('details',null,'detail-more');more.append(el('summary','Links & releases'));
     const links=el('div',null,'detail-actions');links.append(link('Source ↗',entry.source||'https://github.com/'+entry.repo));
@@ -168,10 +184,10 @@ export function initCatalog(ctx){
       const list=choices(entry),hasNative=native(entry),local=list.find(stored);
       const card=el('article',null,'firmware-card');card.append(preview(entry));
       const info=el('div',null,'firmware-info'),meta=el('div',null,'firmware-card-meta');
-      meta.append(el('span',entry.category,'eyebrow'),el('span',local?'Saved ✓':hasNative?'In-app install':'Creator install','install-badge'+(hasNative?' native':'')));
+      meta.append(el('span',entry.category,'eyebrow'),el('span',local?'Saved ✓':hasNative?'In-app install':list.length?'Download ready':'Creator download','install-badge'+(hasNative?' native':'')));
       const name=el('h3',entry.name),creator=el('span',entry.creator||entry.repo.split('/')[0],'card-creator');
       info.append(meta,name,creator,el('p',entry.description));
-      const bottom=el('div',null,'card-bottom');bottom.append(el('span',entry.version,'subtle'),action(hasNative?'Install / details →':'Explore →',()=>showDetail(entry),hasNative?'primary':''));
+      const bottom=el('div',null,'card-bottom');bottom.append(el('span',entry.hubVersion||entry.version,'subtle'),action(hasNative?'Install / details →':list.length?'Download / details →':'Get from creator →',()=>showDetail(entry),hasNative?'primary':''));
       info.append(bottom);card.append(info);$('catalog-grid').append(card);
     }
     window.dispatchEvent(new CustomEvent('fm1-catalog-render'));
@@ -183,7 +199,7 @@ export function initCatalog(ctx){
       const acts=el('div',null,'actions');
       const install=action('Review install',()=>prepare(item),'primary');install.disabled=working||item.integrity!=='OK'||!build;
       if(build)acts.append(install);
-      acts.append(action('Download',async()=>{const bytes=await getBytes(item),url=URL.createObjectURL(new Blob([bytes]));const a=el('a');a.href=url;a.download=item.originalName;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}));
+      acts.append(action('Download',()=>downloadSaved(item)));
       row.append(acts);offline.append(row);
     }
     if($('firmware-detail').open){
@@ -202,6 +218,7 @@ export function initCatalog(ctx){
     $(id).onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const next=e.key==='Home'?'browse':e.key==='End'?'saved':view==='saved'?'browse':'saved';collection(next);$(next==='saved'?'saved-tab':'browse-tab').focus();}};
   }
   collection('browse');$('catalog-search').oninput=render;$('catalog-category').onchange=render;$('catalog-installable').onchange=render;
+  $('catalog-sync').onclick=()=>ctx.run(syncDownloads);
   $('recovery-build').onchange=renderRecovery;
   $('recovery-save').onclick=()=>ctx.run(async()=>{
     const choice=recoveryChoice();if(!choice)throw Error('Choose the exact firmware shown on the FM1 screen.');
