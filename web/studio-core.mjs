@@ -26,6 +26,74 @@ export function midiFile(notes,bpm=120){
   const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
   return new Uint8Array([77,84,104,100,...u32(6),0,0,0,1,1,224,77,84,114,107,...u32(track.length),...track]);
 }
+export const TRACK_COLORS=['#60a5fa','#f59e0b','#34d399','#f472b6','#a78bfa','#fb7185','#38bdf8','#facc15'];
+export const QUANTIZE_GRIDS={'off':0,'1/4':1,'1/8':0.5,'1/16':0.25,'1/8T':1/3,'1/16T':1/6};
+export function groupTracks(notes){
+  const safe=cleanNotes(notes),byChannel=new Map();
+  for(const n of safe){
+    let g=byChannel.get(n.channel);
+    if(!g){g={channel:n.channel,channelNumber:n.channel+1,notes:[],kind:'melodic',trackNumber:null,preset:'',engine:''};byChannel.set(n.channel,g);}
+    g.notes.push(n);
+    if(n.instrument?.kind==='drum')g.kind='drum';
+    if(n.instrument?.track&&!g.trackNumber)g.trackNumber=n.instrument.track;
+    if(n.instrument?.preset&&!g.preset)g.preset=n.instrument.preset;
+    if(n.instrument?.engine&&!g.engine)g.engine=n.instrument.engine;
+  }
+  return [...byChannel.values()].sort((a,b)=>(a.trackNumber||99)-(b.trackNumber||99)||a.channel-b.channel).map((g,i)=>{
+    const prefix=g.trackNumber?`Track ${g.trackNumber}`:(g.kind==='drum'?'Drums':`Channel ${g.channelNumber}`);
+    const detail=g.preset||g.engine||(g.kind==='drum'?'Drum kit':'');
+    const label=detail?`${prefix} · ${detail} (Ch ${g.channelNumber})`:`${prefix} (Ch ${g.channelNumber})`;
+    return {...g,count:g.notes.length,label,color:TRACK_COLORS[i%TRACK_COLORS.length]};
+  });
+}
+export function quantizeNotes(notes,{bpm=120,grid='off',swing=0,strength=100}={}){
+  const safe=cleanNotes(notes);
+  const gridBeats=QUANTIZE_GRIDS[grid];
+  const clampedStrength=Math.max(0,Math.min(100,Number(strength)||0));
+  if(!gridBeats||clampedStrength<=0)return safe.map(n=>({...n}));
+  const clampedBpm=Math.max(20,Math.min(300,Number(bpm)||120));
+  const clampedSwing=Math.max(0,Math.min(100,Number(swing)||0));
+  const stepSec=(60/clampedBpm)*gridBeats;
+  const allowSwing=grid==='1/8'||grid==='1/16';
+  const ratio=clampedStrength/100;
+  return cleanNotes(safe.map(n=>{
+    const stepIdx=Math.round(n.start/stepSec);
+    let target=stepIdx*stepSec;
+    if(allowSwing&&clampedSwing>0&&stepIdx%2===1)target+=(clampedSwing/100)*(stepSec*0.5);
+    const start=Math.max(0,Math.min(3600,n.start+(target-n.start)*ratio));
+    return {...n,start};
+  }));
+}
+function metaName(text){
+  const ascii=Array.from(String(text||'Track').replace(/[^\x20-\x7e]/g,'').slice(0,80),c=>c.charCodeAt(0));
+  return [0,255,3,...vlq(ascii.length),...ascii];
+}
+export function midiFileMultiTrack(notes,bpm=120){
+  const safe=cleanNotes(notes),tracks=groupTracks(safe);
+  bpm=Math.max(20,Math.min(300,Number(bpm)||120));
+  const ppq=480,ticks=s=>Math.round(s*bpm/60*ppq),us=Math.round(60000000/bpm);
+  const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+  const chunk=body=>[77,84,114,107,...u32(body.length),...body];
+  const conductor=[...metaName('FM1-Dock Tempo'),0,255,81,3,(us>>>16)&255,(us>>>8)&255,us&255,0,255,47,0];
+  const chunks=[chunk(conductor)];
+  for(const tr of tracks){
+    const events=[];
+    for(const n of tr.notes){events.push({at:ticks(n.start),priority:1,data:[0x90|n.channel,n.pitch,n.velocity]});events.push({at:ticks(n.start+n.duration),priority:0,data:[0x80|n.channel,n.pitch,0]});}
+    events.sort((a,b)=>a.at-b.at||a.priority-b.priority);
+    const body=[...metaName(tr.label)];let at=0;
+    for(const e of events){body.push(...vlq(e.at-at),...e.data);at=e.at;}
+    body.push(0,255,47,0);
+    chunks.push(chunk(body));
+  }
+  const nTracks=chunks.length;
+  return new Uint8Array([77,84,104,100,...u32(6),0,1,(nTracks>>>8)&255,nTracks&255,1,224,...chunks.flat()]);
+}
+export function exportChannelStems(notes,bpm=120){
+  return groupTracks(notes).map(tr=>{
+    const slug=tr.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||`ch-${tr.channelNumber}`;
+    return {channel:tr.channel,channelNumber:tr.channelNumber,label:tr.label,count:tr.count,filename:`${slug}.mid`,midi:midiFile(tr.notes,bpm)};
+  });
+}
 export class NoteRecorder {
   constructor(){this.notes=[];this.held=new Map();this.started=0;this.active=false;this.serial=0;}
   start(now){this.notes=[];this.held.clear();this.started=now;this.active=true;}
