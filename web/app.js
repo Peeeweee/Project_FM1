@@ -57,9 +57,11 @@ function flowToPage(page){
 window.addEventListener('pagehide',()=>{resize.disconnect();cancelAnimationFrame(borderFrame);window.removeEventListener('resize',queueBorder);window.removeEventListener('scroll',queueBorder);},{once:true});
 
 import {frame,identity,readCommand,readReply,voiceName,validateCapture,singleSysex,bankSysex} from './protocol.mjs';
+import {initDx7Librarian} from './dx7-ui.js';
+import {initDiagnostics} from './diagnostics-ui.js';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r,ms));
-let midi, input, output, device, token, busy = false, flashing = false, cancel = false, assets = {backups:[],firmwares:[]};
+let midi, input, output, device, token, busy = false, flashing = false, cancel = false, assets = {backups:[],firmwares:[]}, dx7Librarian = null;
 const profiles = {
   sloop: {name:'SLOOP', url:'https://isod89.github.io/sloop-fm1/webapp/installer/', docs:'https://github.com/isod89/sloop-fm1/blob/main/SLOOP.md',
     text:'Four tracks for live beats. Set QUANT OFF to retain timing offsets. A looping note sequencer, not an unrestricted audio recorder. Community beta.', recovery:'Use the current SLOOP recovery instructions and M-VAVE’s matching factory package. SLOOP documents its own USB rescue mode; that mode is not assumed to exist on stock firmware.'},
@@ -198,7 +200,10 @@ async function refresh(){
         actions.append(button('Download copy',async()=>{const r=await fetch(`/api/download/${item.id}`);if(!r.ok)throw Error('Download failed');download(`fm1-${item.id}${item.extension}`,await r.arrayBuffer());}));
         if(kind==='backups'){
           actions.append(button('Export DX7 .syx',async()=>{const c=await fetchCapture(item);const data=c.voices.length===128?[0,1,2,3].flatMap(i=>bankSysex(c.voices.slice(i*32,i*32+32))):singleSysex(c.voices[0]);download(`fm1-sounds-${item.id}.syx`,new Uint8Array(data));}));
-          if(item.count===128)for(let i=0;i<4;i++){const b=button(`Restore ${'ABCD'[i]}`,()=>restoreBank(item,i));b.dataset.restore='true';actions.append(b);}
+          if(item.count===128){
+            actions.append(button('Explore voices',async()=>{const c=await fetchCapture(item);const data=[0,1,2,3].flatMap(i=>bankSysex(c.voices.slice(i*32,i*32+32)));dx7Librarian?.loadCartridge(new Uint8Array(data),item.label+'.syx');$('dx7-librarian-root')?.scrollIntoView({behavior:'smooth'});}));
+            for(let i=0;i<4;i++){const b=button(`Restore ${'ABCD'[i]}`,()=>restoreBank(item,i));b.dataset.restore='true';actions.append(b);}
+          }
         }
       }
       if(kind==='firmwares'){const p=document.createElement('small');p.textContent=item.compatibility;el.append(p);if(item.source){const a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Maintainer source';el.append(a);}}
@@ -275,7 +280,23 @@ function route(){
 }
 async function showLegacy(){
   const files=await api('/api/legacy'),box=$('legacy-backups');box.replaceChildren();
-  for(const f of files){const row=document.createElement('div');row.className='asset';const title=document.createElement('strong');title.textContent='Your original factory sounds';const p=document.createElement('p');p.className='subtle';p.textContent=f.name+' · '+f.size.toLocaleString()+' bytes · original saved copy';const a=document.createElement('a');a.className='button';a.href='/api/legacy/'+encodeURIComponent(f.name);a.download=f.name;a.textContent='Download a copy';row.append(title,p,a);box.append(row);}
+  for(const f of files){
+    const row=document.createElement('div');row.className='asset';
+    const title=document.createElement('strong');title.textContent='Your original factory sounds';
+    const p=document.createElement('p');p.className='subtle';p.textContent=f.name+' · '+f.size.toLocaleString()+' bytes · original saved copy';
+    const actions=document.createElement('div');actions.className='actions';
+    const a=document.createElement('a');a.className='button';a.href='/api/legacy/'+encodeURIComponent(f.name);a.download=f.name;a.textContent='Download a copy';
+    const explore=button('Explore voices',async()=>{
+      const r=await fetch('/api/legacy/'+encodeURIComponent(f.name));
+      if(!r.ok)throw Error('Could not read file');
+      const buf=await r.arrayBuffer();
+      dx7Librarian?.loadCartridge(new Uint8Array(buf),f.name);
+      $('dx7-librarian-root')?.scrollIntoView({behavior:'smooth'});
+    });
+    actions.append(a,explore);
+    row.append(title,p,actions);
+    box.append(row);
+  }
 }
 document.querySelectorAll('[data-open-connect]').forEach(b=>b.onclick=()=>$('connect-dialog').showModal());
 document.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -290,6 +311,10 @@ run(async()=>{
   const catalogUi=await initCatalog({api,refresh,run,release,controls,log,notice,getDevice:()=>device,getMidi:()=>midi,isBusy:()=>busy,setBusy:(value,writing)=>{flashing=writing;setOperation('firmware',value);}});
   try{await initBlacksmith({api,isBusy:()=>busy,reviewBuild:catalogUi.reviewLocalBuild});}
   catch(error){const message=document.createElement('p');message.className='forge-status error';message.setAttribute('role','alert');message.textContent='Blacksmith could not open: '+error.message+'. Reload to try again.';$('blacksmith-root').replaceChildren(message);}
+  try{dx7Librarian=initDx7Librarian({container:$('dx7-librarian-root'),getOutput:()=>device&&output?.state==='connected'?output:null,isBusy:()=>busy,notice});}
+  catch(error){notice('DX7 librarian failed to initialize: '+error.message,true);}
+  try{initDiagnostics({container:$('diagnostics-root'),getInput:()=>device&&input?.state==='connected'?input:null,getOutput:()=>device&&output?.state==='connected'?output:null,isBusy:()=>busy,notice});}
+  catch(error){notice('Hardware diagnostics failed to initialize: '+error.message,true);}
   await showProjects();
   const kinetic=initKinetic();let paused=localStorage.getItem('fm1-dock.motion')==='paused';
   function motion(){kinetic?.setPaused?.(paused);$('motion-toggle').textContent=paused?'Resume motion':'Pause motion';$('motion-toggle').setAttribute('aria-label',paused?'Resume animation':'Pause animation');$('motion-toggle').setAttribute('aria-pressed',String(paused));if(paused)document.getAnimations().filter(a=>!(a instanceof CSSAnimation)).forEach(a=>a.cancel());}
