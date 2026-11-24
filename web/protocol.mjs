@@ -62,6 +62,18 @@ export function validateCapture(obj) {
   return obj;
 }
 // Yamaha's 32-voice bank format packs each operator's bit fields into 17 bytes.
+export function unpackVoice(p) {
+  if (p.length !== 128) throw Error('Packed voice must be 128 bytes');
+  const v = [];
+  for (let op = 0; op < 6; op++) {
+    const a = p.slice(op * 17, op * 17 + 17);
+    v.push(...a.slice(0, 11), a[11] & 3, (a[11] >> 2) & 3, a[12] & 7, a[13] & 3,
+      (a[13] >> 2) & 7, a[14], a[15] & 1, (a[15] >> 1) & 31, a[16], (a[12] >> 3) & 15);
+  }
+  v.push(...p.slice(102, 110), p[110] & 31, p[111] & 7, (p[111] >> 3) & 1,
+    ...p.slice(112, 116), p[116] & 1, (p[116] >> 1) & 7, (p[116] >> 4) & 7, p[117], ...p.slice(118, 128));
+  return v;
+}
 export function packedVoice(v) {
   singleSysex(v);
   const out = [];
