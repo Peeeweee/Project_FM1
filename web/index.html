@@ -22,13 +22,55 @@
 <div class="kinetic-ticker" aria-hidden="true"><div><span>PLAY · SHAPE · REPEAT · </span><span>PLAY · SHAPE · REPEAT · </span><span>PLAY · SHAPE · REPEAT · </span><span>PLAY · SHAPE · REPEAT · </span></div></div>
 </div>
 <section id="home" data-page="home" aria-label="Home">
-<div class="task-grid">
-<a class="task-card" href="#studio"><div class="task-card-top"><span class="task-number">01</span><span class="task-arrow" aria-hidden="true">↗</span></div><div class="task-art bars-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2>Studio</h2><p>Play, record, and edit.</p></a>
-<a class="task-card" href="#vault"><div class="task-card-top"><span class="task-number">02</span><span class="task-arrow" aria-hidden="true">↗</span></div><div class="task-art discs-art" aria-hidden="true"><i></i><i></i><i></i></div><h2>Firmware</h2><p>Find your next instrument.</p></a>
-<a class="task-card" href="#backup"><div class="task-card-top"><span class="task-number">03</span><span class="task-arrow" aria-hidden="true">↗</span></div><div class="task-art files-art" aria-hidden="true"><i></i><i></i><i></i></div><h2>Backups</h2><p>Keep a copy of your sounds.</p></a>
+<div class="task-grid task-grid-six">
+  <a class="task-card" href="#studio" data-jump="studio-midi">
+    <div class="task-card-top"><span class="task-number">01 / MIDI DAW</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art bars-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h2>Studio</h2>
+    <p>Record live notes, MPC swing & multi-track DAW stems.</p>
+  </a>
+  <a class="task-card" href="#studio" data-jump="studio-audio">
+    <div class="task-card-top"><span class="task-number">02 / SAMPLER</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art pads-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h2>Audio & Slicer</h2>
+    <p>Capture USB stereo sound & chop 16-pad SLOOP kits.</p>
+  </a>
+  <a class="task-card" href="#backup" data-jump="backup-dx7">
+    <div class="task-card-top"><span class="task-number">03 / 128 VOICES</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art algo-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h2>DX7 Sounds</h2>
+    <p>Audition FM patches, view 32 algorithms & build banks.</p>
+  </a>
+  <a class="task-card" href="#vault" data-jump="vault">
+    <div class="task-card-top"><span class="task-number">04 / 30 BUILDS</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art discs-art" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Firmware</h2>
+    <p>Explore SLOOP, ORBIT & community instruments offline.</p>
+  </a>
+  <a class="task-card" href="#forge" data-jump="forge">
+    <div class="task-card-top"><span class="task-number">05 / COMPILER</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art matrix-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h2>Blacksmith</h2>
+    <p>Paint pixel screens & compile Poly-4 or 808 firmware.</p>
+  </a>
+  <a class="task-card" href="#backup" data-jump="backup-qc">
+    <div class="task-card-top"><span class="task-number">06 / CARE & QC</span><span class="task-arrow" aria-hidden="true">↗</span></div>
+    <div class="task-art files-art" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Backups & QC</h2>
+    <p>Save factory sounds, test 27 keys & unbrick wizard.</p>
+  </a>
 </div>
-<div class="home-connect"><div><span class="usb-symbol" aria-hidden="true">↥</span><div><h3>Plug in. Play.</h3><p>Connect your FM1 with a USB data cable.</p></div></div><button data-open-connect>Connect FM1 ↗</button></div>
-<details class="quiet-help"><summary>First time?</summary><p>Plug in your FM1, choose Connect FM1, then open Studio. MIDI shows the notes you play; the Audio tab records sound. No firmware change is needed.</p></details>
+<div class="hardware-dock" aria-label="Three-step hardware quick start">
+  <div class="dock-steps">
+    <div class="dock-step"><em class="dock-badge">01</em><div class="dock-copy"><strong>Plug in USB-C</strong><small>Use a data cable & power on</small></div></div>
+    <span class="dock-sep" aria-hidden="true">→</span>
+    <div class="dock-step"><em class="dock-badge">02</em><div class="dock-copy"><strong>Pair MIDI Ports</strong><small>Connect once in Chrome / Edge</small></div></div>
+    <span class="dock-sep" aria-hidden="true">→</span>
+    <div class="dock-step"><em class="dock-badge">03</em><div class="dock-copy"><strong>Play or Customize</strong><small>Choose any module above</small></div></div>
+  </div>
+  <button class="primary" data-open-connect>Connect FM1 ↗</button>
+</div>
+<details class="quiet-help"><summary>First time with the M-VAVE FM-1?</summary><p>No firmware flash is required to get started. Plug in your FM-1, click <b>Connect FM1</b>, and open <b>Studio</b> or <b>DX7 Sounds</b>. Press <b>Ctrl + K</b> anytime to jump directly to any tool.</p></details>
 </section>
 <section id="studio" data-page="studio" aria-label="Studio" hidden><div id="studio-root"></div></section>
 <section id="vault" data-page="vault" hidden><div class="library-bar"><div class="view-tabs" role="tablist" aria-label="Firmware collection"><button id="browse-tab" role="tab" aria-selected="true" aria-controls="catalog-browse">Explore</button><button id="saved-tab" role="tab" aria-selected="false" aria-controls="catalog-saved">Saved</button></div><span class="subtle">Preview. Download. Try.</span></div><div id="catalog-browse" role="tabpanel" aria-labelledby="browse-tab"><div class="catalog-toolbar"><label class="search-label"><span class="sr-only">Search instruments</span><input type="search" id="catalog-search" placeholder="Search firmware…"></label><label><span class="sr-only">Category</span><select id="catalog-category"><option value="All">All types</option><option>Synth</option><option>Groovebox</option><option>Generative</option><option>Experimental</option><option>Community</option><option>Chords</option><option>Sampler</option></select></label><label class="install-filter"><input id="catalog-installable" type="checkbox"> Install here</label><button id="catalog-sync" type="button">Update downloads</button><span id="catalog-count" class="subtle"></span></div><div id="catalog-grid" class="catalog-grid"></div></div>
