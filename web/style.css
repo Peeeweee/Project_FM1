@@ -209,6 +209,41 @@ body[data-motion-paused=true] :is(.pads-art,.algo-art,.matrix-art) i{animation-p
 .empty-state-box{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:34px 22px;border:1px dashed var(--c-cccccc);border-radius:12px;background:var(--c-fafaf8)}
 .empty-state-box strong{font-size:14px;font-weight:650}
 .empty-state-box p{font-size:12px;color:var(--muted);max-width:420px;margin:0}
+
+/* Topbar Quick Jump Command Button & Connection LED */
+.topbar{min-height:72px;height:auto;padding-top:10px;padding-bottom:10px}
+.connection-actions{gap:10px}
+.quick-jump-btn{min-height:36px;padding:6px 12px;font-size:12px;border-radius:8px;background:var(--c-f4f4f2);border:1px solid var(--line);color:var(--muted);gap:10px;justify-content:space-between}
+.quick-jump-btn kbd{font:600 10px var(--font-mono);padding:2px 6px;border-radius:4px;border:1px solid var(--line);background:var(--c-ffffff);color:var(--ink)}
+.connection-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--c-f8f8f6);font:600 11px var(--font-mono)}
+.connection-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c-999999);flex:none}
+.connection-chip.connected{color:var(--ink);border-color:var(--ink)}
+.connection-chip.connected::before{background:#22c55e;box-shadow:0 0 8px #22c55e88}
+
+/* Command Palette Dialog (Scoped child selectors so .cmd-tag never collides) */
+#command-dialog{padding:0;max-width:560px;border-radius:14px;overflow:hidden}
+.cmd-search-wrap{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.cmd-search-wrap input{margin:0;border:0;padding:6px 4px;min-height:34px;font-size:14px;background:transparent;outline:none}
+.cmd-list{max-height:360px;overflow-y:auto;padding:8px}
+.cmd-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer}
+.cmd-item:hover,.cmd-item:focus-visible{background:var(--c-f1f1ef);outline:none}
+.cmd-item>div>strong{display:block;font-size:13px;font-weight:600;color:var(--ink)}
+.cmd-item>div>span{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.cmd-tag{font:600 10px var(--font-mono);color:var(--muted);padding:3px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}
+
+html[data-theme=dark] :is(.hardware-dock,.empty-state-box,.connection-chip,.quick-jump-btn){background:#18181c;border-color:#32323a}
+html[data-theme=dark] .task-card{background:#18181c;border-color:#2f2f37}
+html[data-theme=dark] .task-card:hover{background:#202027;border-color:#686876}
+html[data-theme=dark] :is(.pads-art,.algo-art,.matrix-art) i{background:#23232b;border-color:#4a4a55}
+html[data-theme=dark] .pads-art i:nth-child(1),html[data-theme=dark] .pads-art i:nth-child(6),html[data-theme=dark] .pads-art i:nth-child(11),html[data-theme=dark] .pads-art i:nth-child(16),html[data-theme=dark] .algo-art i:nth-child(n+4),html[data-theme=dark] .matrix-art i:nth-child(odd){background:#ededf0;border-color:#ededf0}
+html[data-theme=dark] .quick-jump-btn kbd{background:#121215;border-color:#383842}
+html[data-theme=dark] .segmented-tabs{background:#151519;border-color:#2f2f37}
+html[data-theme=dark] #command-dialog{background:#18181c;border-color:#383842}
+html[data-theme=dark] .cmd-item:hover{background:#24242b}
+
+@media(max-width:1050px){.task-grid-six{grid-template-columns:repeat(2,minmax(0,1fr))}.dock-sep{display:none}}
+@media(max-width:650px){.task-grid-six{grid-template-columns:1fr}.task-grid-six .task-art{margin:10px 0 0;height:90px}.pads-art{grid-template-columns:repeat(4,15px);gap:4px}.pads-art i{width:15px;height:15px}.algo-art{grid-template-columns:repeat(3,21px);grid-template-rows:repeat(2,21px);gap:8px}.algo-art i{width:21px;height:21px}.matrix-art{grid-template-columns:repeat(3,18px);gap:5px}.matrix-art i{width:18px;height:18px}.hardware-dock{padding:18px}.dock-steps{flex-direction:column;align-items:flex-start;gap:12px}.quick-jump-btn kbd{display:none}}
+
 .brand{font-size:25px}
 .sidebar nav a{font-size:14px}
 button,.button,.file-button,input,select,textarea{font-size:13px}
