@@ -298,6 +298,95 @@ async function showLegacy(){
     box.append(row);
   }
 }
+let diagnosticsInstance=null;
+function switchBackupTab(tabId){
+  document.querySelectorAll('[data-backup-tab]').forEach(btn=>{
+    const active=btn.dataset.backupTab===tabId;
+    btn.setAttribute('aria-selected',String(active));
+    btn.classList.toggle('active',active);
+    btn.tabIndex=active?0:-1;
+  });
+  document.querySelectorAll('[data-backup-pane]').forEach(pane=>{
+    pane.hidden=pane.dataset.backupPane!==tabId;
+  });
+}
+const backupTabs=[...document.querySelectorAll('[data-backup-tab]')];
+backupTabs.forEach((btn,idx)=>{
+  btn.onclick=()=>switchBackupTab(btn.dataset.backupTab);
+  btn.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const nextIdx=e.key==='Home'?0:e.key==='End'?backupTabs.length-1:(idx+(e.key==='ArrowRight'?1:backupTabs.length-1))%backupTabs.length;
+    backupTabs[nextIdx].click();backupTabs[nextIdx].focus();
+  };
+});
+
+function executeJump(targetKey){
+  if(targetKey==='studio-midi'){location.hash='#studio';setTimeout(()=>document.getElementById('studio-midi-tab')?.click(),20);}
+  else if(targetKey==='studio-audio'){location.hash='#studio';setTimeout(()=>document.getElementById('studio-audio-tab')?.click(),20);}
+  else if(targetKey==='backup-dx7'){location.hash='#backup';switchBackupTab('dx7');}
+  else if(targetKey==='backup-saves'){location.hash='#backup';switchBackupTab('backups');}
+  else if(targetKey==='backup-qc'){location.hash='#backup';switchBackupTab('qc');diagnosticsInstance?.switchTab?.('qc');}
+  else if(targetKey==='backup-rescue'){location.hash='#backup';switchBackupTab('qc');diagnosticsInstance?.switchTab?.('rescue');}
+  else if(targetKey==='vault'){location.hash='#vault';}
+  else if(targetKey==='forge'){location.hash='#forge';}
+  else if(targetKey==='forge-poly'){location.hash='#forge';setTimeout(()=>{document.getElementById('forge-settings-tab')?.click();const vm=document.getElementById('forge-voiceMode');if(vm){vm.value='poly4';vm.dispatchEvent(new Event('change'));}},30);}
+  else if(targetKey==='forge-808'){location.hash='#forge';setTimeout(()=>{document.getElementById('forge-settings-tab')?.click();const vm=document.getElementById('forge-voiceMode');if(vm){vm.value='drum808';vm.dispatchEvent(new Event('change'));}},30);}
+  else if(targetKey==='connect'){$('connect-dialog')?.showModal();}
+  else if(targetKey==='theme'){themeToggle.click();}
+}
+
+document.querySelectorAll('[data-jump]').forEach(card=>{
+  card.addEventListener('click',e=>{e.preventDefault();executeJump(card.dataset.jump);});
+});
+
+const COMMAND_ITEMS=[
+  {key:'connect',title:'Connect FM-1 USB MIDI',desc:'Pair your M-VAVE FM-1 input and output ports',tag:'Device'},
+  {key:'studio-midi',title:'MIDI Studio & Multi-Track Piano Roll',desc:'Record notes, quantize with MPC swing, export DAW MIDI stems',tag:'Studio'},
+  {key:'studio-audio',title:'Audio Recorder & 16-Pad Sample Slicer',desc:'Record stereo USB audio, trim WAVs, auto-chop 16 SLOOP pads',tag:'Studio'},
+  {key:'backup-dx7',title:'DX7 Cartridge Explorer & Bank Assembler',desc:'Audition 128 factory FM voices, view 32 algorithms & build .syx banks',tag:'Sounds'},
+  {key:'vault',title:'Firmware Library (30 Instruments)',desc:'Browse SLOOP, ORBIT, Clipper & community builds offline',tag:'Firmware'},
+  {key:'forge',title:'Blacksmith Custom Firmware Builder',desc:'Paint 16×16 pixel art, shape synths & compile .fwsc locally',tag:'Blacksmith'},
+  {key:'forge-poly',title:'Blacksmith · 4-Voice Polyphonic Mode',desc:'Switch custom synth builder to 4-voice polyphonic engine',tag:'Blacksmith'},
+  {key:'forge-808',title:'Blacksmith · 808 Analog Drum Machine',desc:'Switch custom synth builder to 8-voice 808 drum kit engine',tag:'Blacksmith'},
+  {key:'backup-saves',title:'Factory Sound Backups & Recovery File',desc:'Capture V14/V15 presets or save a verified recovery package',tag:'Backups'},
+  {key:'backup-qc',title:'27-Key Hardware QC & Encoder Tester',desc:'Verify all 27 silicone keys, CC sweeps, and USB MIDI latency',tag:'Care'},
+  {key:'backup-rescue',title:'Guided Unbrick & Rescue Wizard',desc:'Step-by-step recovery for black screens, stuck loaders, or USB issues',tag:'Rescue'},
+  {key:'theme',title:'Toggle Dark / Light Theme',desc:'Switch workspace appearance immediately',tag:'View'}
+];
+
+function renderCommands(query=''){
+  const box=$('cmd-list');if(!box)return;
+  const q=query.trim().toLowerCase();
+  const matches=COMMAND_ITEMS.filter(item=>!q||`${item.title} ${item.desc} ${item.tag}`.toLowerCase().includes(q));
+  box.replaceChildren();
+  if(!matches.length){const p=document.createElement('p');p.className='subtle';p.style.padding='12px';p.textContent='No matching tools.';box.append(p);return;}
+  for(const item of matches){
+    const btn=document.createElement('button');btn.type='button';btn.className='cmd-item';
+    const left=document.createElement('div');
+    const strong=document.createElement('strong');strong.textContent=item.title;
+    const span=document.createElement('span');span.textContent=item.desc;
+    left.append(strong,span);
+    const tag=document.createElement('span');tag.className='cmd-tag';tag.textContent=item.tag;
+    btn.append(left,tag);
+    btn.onclick=()=>{$( 'command-dialog').close();executeJump(item.key);};
+    box.append(btn);
+  }
+}
+if($('quick-jump-open')){
+  $('quick-jump-open').onclick=()=>{renderCommands('');$('cmd-input').value='';$('command-dialog').showModal();$('cmd-input').focus();};
+  $('cmd-input').oninput=e=>renderCommands(e.target.value);
+  $('cmd-input').onkeydown=e=>{if(e.key==='Enter'){const first=$('cmd-list').querySelector('.cmd-item');if(first){e.preventDefault();first.click();}}};
+}
+window.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+    e.preventDefault();
+    const dlg=$('command-dialog');
+    if(dlg?.open)dlg.close();
+    else $('quick-jump-open')?.click();
+  }
+});
+
 document.querySelectorAll('[data-open-connect]').forEach(b=>b.onclick=()=>$('connect-dialog').showModal());
 document.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('#help-open,[data-open-help]').forEach(b=>b.onclick=()=>$('help-dialog').showModal());
@@ -309,11 +398,12 @@ run(async()=>{
   studioInstance=initStudio({getInput:()=>device&&input?.state==='connected'?input:null,getOutput:()=>device&&output?.state==='connected'?output:null,getDevice:()=>device,isBusy:()=>busy,notice,
     saveProject:async obj=>{const meta=await api('/api/projects',obj);await showProjects();return meta;},setBusy:(value)=>setOperation('studio',value),setReadingBusy:(value)=>setOperation('telemetry',value),readStockSound:async()=>{if(!supported())throw Error('Stock sound reader needs V14/V15.');return voiceName(await request(readCommand(),readReply));}});
   const catalogUi=await initCatalog({api,refresh,run,release,controls,log,notice,getDevice:()=>device,getMidi:()=>midi,isBusy:()=>busy,setBusy:(value,writing)=>{flashing=writing;setOperation('firmware',value);}});
+  const backupBtn=document.getElementById('install-open-backup');if(backupBtn)backupBtn.addEventListener('click',()=>switchBackupTab('backups'));
   try{await initBlacksmith({api,isBusy:()=>busy,reviewBuild:catalogUi.reviewLocalBuild});}
   catch(error){const message=document.createElement('p');message.className='forge-status error';message.setAttribute('role','alert');message.textContent='Blacksmith could not open: '+error.message+'. Reload to try again.';$('blacksmith-root').replaceChildren(message);}
   try{dx7Librarian=initDx7Librarian({container:$('dx7-librarian-root'),getOutput:()=>device&&output?.state==='connected'?output:null,isBusy:()=>busy,notice});}
   catch(error){notice('DX7 librarian failed to initialize: '+error.message,true);}
-  try{initDiagnostics({container:$('diagnostics-root'),getInput:()=>device&&input?.state==='connected'?input:null,getOutput:()=>device&&output?.state==='connected'?output:null,isBusy:()=>busy,notice});}
+  try{diagnosticsInstance=initDiagnostics({container:$('diagnostics-root'),getInput:()=>device&&input?.state==='connected'?input:null,getOutput:()=>device&&output?.state==='connected'?output:null,isBusy:()=>busy,notice});}
   catch(error){notice('Hardware diagnostics failed to initialize: '+error.message,true);}
   await showProjects();
   const kinetic=initKinetic();let paused=localStorage.getItem('fm1-dock.motion')==='paused';
