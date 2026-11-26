@@ -92,7 +92,7 @@ async function release(){
   device=null;
   if(input){input.onmidimessage=null;await input.close();}
   if(output)await output.close();
-  input=output=null;$('connection').textContent='Not connected';window.dispatchEvent(new CustomEvent('fm1-connection',{detail:{device:null}}));controls();
+  input=output=null;$('connection').textContent='Not connected';$('connection').classList.remove('connected');window.dispatchEvent(new CustomEvent('fm1-connection',{detail:{device:null}}));controls();
 }
 async function findPorts(){
   if(!navigator.requestMIDIAccess)throw Error('Use desktop Chrome or Edge; Web MIDI is unavailable here.');
@@ -106,7 +106,7 @@ async function findPorts(){
   }
   midi.onstatechange=()=>{
     if((input&&input.state!=='connected')||(output&&output.state!=='connected')){
-      device=null;cancel=true;window.dispatchEvent(new CustomEvent('fm1-connection',{detail:{device:null}}));$('connection').textContent='USB disconnected';controls();notice('USB disconnected. Any incomplete capture has not been saved.',true);
+      device=null;cancel=true;window.dispatchEvent(new CustomEvent('fm1-connection',{detail:{device:null}}));$('connection').textContent='USB disconnected';$('connection').classList.remove('connected');controls();notice('USB disconnected. Any incomplete capture has not been saved.',true);
     }
   };
   notice('Choose the FM1 input and output, then connect.');
@@ -129,7 +129,7 @@ async function connect(){
   if(!input||!output)throw Error('Choose both FM1 MIDI ports.');
   await input.open();await output.open();
   device=await request(frame(17),identity);
-  $('connection').textContent=`${device.model} · V${device.version} · USB`;
+  $('connection').textContent=`${device.model} · V${device.version} · USB`;$('connection').classList.add('connected');
   $('device-detail').textContent=`Device reports ${device.reported}. ${supported()?'Stock sound capture is available.':'Sound capture is disabled for this firmware. Use its maintainer’s backup tool.'}`;
   window.dispatchEvent(new CustomEvent('fm1-connection',{detail:{device}}));$('connect-dialog').close();notice('Connected. Open Studio to play.');controls();
 }
