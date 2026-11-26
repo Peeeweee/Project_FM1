@@ -35,8 +35,8 @@ test('invalid or oversized instrument metadata is rejected; old projects stay va
 });
 
 
-test('accepts the actual shipped FELUCCA SLOOP 2.8.4 INFO string and compatible spellings',async()=>{
- for(const version of ['FELUCCA SLOOP 2.8.4','SLOOP 2.8.4','FELUCCA 2.8.4']){
+test('accepts the actual shipped FELUCCA SLOOP 2.8.4/2.8.5 and FELUCCA CLIPPER 1.3.1 INFO strings',async()=>{
+ for(const version of ['FELUCCA SLOOP 2.8.4','FELUCCA SLOOP 2.8.5','SLOOP 2.8.4','FELUCCA 2.8.4','FELUCCA CLIPPER 1.3.1','CLIPPER 1.3.1']){
   const f=fakeSloop(version),s=await readSloopSnapshot(f.request,{});assert.equal(s.version,version);assert.equal(s.tracks[3].preset,'808');assert.ok(f.calls.some(([cmd])=>cmd===27));
  }
 });
