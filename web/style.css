@@ -103,7 +103,7 @@ button:disabled{opacity:1;background:var(--disabled-bg);color:var(--disabled-ink
 input::placeholder{color:var(--muted);opacity:1}
 html[data-theme=dark] :is(article,.studio-pane,.studio-instrument-panel,#firmware-detail>.dialog-heading){background:#1a1a1e}
 html[data-theme=dark] :is(button,.button,.file-button,input,select){border-color:#65656d}
-html[data-theme=dark] :is(.text-button,.dialog-heading>button,.view-tabs button,.studio-tabs button){border-color:transparent}
+html[data-theme=dark] :is(.text-button,.dialog-heading>button,.view-tabs button,.studio-tabs button,.segmented-tabs button,.dx7-bank-tab,.diag-tab,.cmd-item,.dx7-slot-remove,.forge-tabs button,.forge-pixels button){border-color:transparent}
 html[data-theme=dark] .studio-live-card{background:#08080a;color:#f1f1ef;border-color:#414148}
 html[data-theme=dark] .studio-live-card :is(.eyebrow,#studio-live-detail){color:#b9b9bd}
 html[data-theme=dark] .studio-live-card #studio-live-program{color:#e5e5e8}
