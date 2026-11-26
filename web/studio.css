@@ -72,7 +72,19 @@
 .studio-stem-buttons button{font-size:11px;min-height:32px;padding:5px 10px}
 
 /* Sample Slicer & 16-Pad SLOOP Kit Creator */
-.studio-slicer{margin-top:22px;padding-top:18px;border-top:1px solid var(--c-e5e5e5)}
+.studio-keys-drawer{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;background:var(--c-f8f8f6);padding:10px 14px}
+.studio-keys-drawer>summary{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;list-style:none}
+.studio-keys-drawer>summary::-webkit-details-marker{display:none}
+.studio-keys-drawer .studio-keyboard{margin:10px 0 4px}
+.studio-daw-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin:16px 0 10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--c-f8f8f6)}
+.studio-transport-group,.studio-save-group{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.studio-transport-group label,.studio-save-group label{margin:0;font-size:11px;min-width:130px}
+.studio-save-group input,.studio-transport-group select{min-height:38px;padding:7px 10px;margin-top:4px}
+.studio-daw-bar button{min-height:38px;padding:8px 13px;font-size:12px}
+.studio-slicer{margin-top:6px;padding-top:4px;border-top:0}
+html[data-theme=dark] :is(.studio-keys-drawer,.studio-daw-bar,.studio-groove-bar,.studio-slice-pad){background:#141418;border-color:#32323a}
+html[data-theme=dark] .studio-lane-chip{background:#18181d;border-color:#383842;color:#e8e8ec}
+html[data-theme=dark] .studio-lane-chip.active{background:#e8e8ec;color:#111114;border-color:#e8e8ec}
 .studio-slicer-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .studio-slicer-head h3{margin:0;font-size:17px}
 .studio-budget-pill{font:11px var(--font-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--c-d8d8d8);background:var(--c-f4f4f2);color:var(--c-171717)}
