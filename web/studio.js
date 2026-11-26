@@ -283,7 +283,7 @@ export function initStudio(ctx){
   function renderSlices(){
     const box=$('slice-pads'),pill=$('slicer-budget');if(!box||!pill)return;
     box.replaceChildren();
-    if(!slices.length){pill.textContent='No slices yet';pill.className='studio-budget-pill';refreshButtons();wave();return;}
+    if(!slices.length){box.innerHTML='<div class="empty-state-box" style="grid-column:1/-1"><strong>Ready to chop 16 sample pads</strong><p>Record your FM-1 above or open any WAV/MP3 drum break, then click <b>Slice audio</b> to detect transients and export a SLOOP-ready ZIP kit.</p></div>';pill.textContent='No slices yet';pill.className='studio-budget-pill';refreshButtons();wave();return;}
     const b=slotBudget(slices,$('slice-slot').value==='double');
     pill.textContent=`${slices.length} pads · ${b.totalSeconds}s / ${b.limitSeconds}s (${b.percent}%) · ${b.fits?'Fits '+b.slotName:'Exceeds '+b.slotName}`;
     pill.className='studio-budget-pill '+(b.fits?'ok':'over');
