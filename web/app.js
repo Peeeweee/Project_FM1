@@ -201,7 +201,7 @@ async function refresh(){
         if(kind==='backups'){
           actions.append(button('Export DX7 .syx',async()=>{const c=await fetchCapture(item);const data=c.voices.length===128?[0,1,2,3].flatMap(i=>bankSysex(c.voices.slice(i*32,i*32+32))):singleSysex(c.voices[0]);download(`fm1-sounds-${item.id}.syx`,new Uint8Array(data));}));
           if(item.count===128){
-            actions.append(button('Explore voices',async()=>{const c=await fetchCapture(item);const data=[0,1,2,3].flatMap(i=>bankSysex(c.voices.slice(i*32,i*32+32)));dx7Librarian?.loadCartridge(new Uint8Array(data),item.label+'.syx');$('dx7-librarian-root')?.scrollIntoView({behavior:'smooth'});}));
+            actions.append(button('Explore voices',async()=>{const c=await fetchCapture(item);const data=[0,1,2,3].flatMap(i=>bankSysex(c.voices.slice(i*32,i*32+32)));switchBackupTab('dx7');dx7Librarian?.loadCartridge(new Uint8Array(data),item.label+'.syx');}));
             for(let i=0;i<4;i++){const b=button(`Restore ${'ABCD'[i]}`,()=>restoreBank(item,i));b.dataset.restore='true';actions.append(b);}
           }
         }
@@ -290,8 +290,8 @@ async function showLegacy(){
       const r=await fetch('/api/legacy/'+encodeURIComponent(f.name));
       if(!r.ok)throw Error('Could not read file');
       const buf=await r.arrayBuffer();
+      switchBackupTab('dx7');
       dx7Librarian?.loadCartridge(new Uint8Array(buf),f.name);
-      $('dx7-librarian-root')?.scrollIntoView({behavior:'smooth'});
     });
     actions.append(a,explore);
     row.append(title,p,actions);
