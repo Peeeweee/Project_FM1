@@ -101,7 +101,7 @@ async function findPorts(){
   for(const [id,ports] of [['input',midi.inputs],['output',midi.outputs]]){
     $(id).replaceChildren(new Option('Choose FM1 port',''));
     for(const port of ports.values())if(port.state==='connected')$(id).add(new Option(port.name,port.id));
-    const matches=[...$(id).options].filter(o=>/fm-?1|felucca|sloop|orbit/i.test(o.text));
+    const matches=[...$(id).options].filter(o=>/fm-?1|felucca|sloop|clipper|orbit/i.test(o.text));
     if(matches.length===1)$(id).value=matches[0].value;
   }
   midi.onstatechange=()=>{
