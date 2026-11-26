@@ -14,7 +14,7 @@ export function dumpReply(bytes,info,withGlobals=true){
 }
 export async function readSloopSnapshot(request,cache={}){
  const info=cache.info||infoReply(await request(1,[]));
- if(!/^(?:SLOOP|FELUCCA(?:\s+SLOOP)?)\s+2\./i.test(info.version)||info.ntrk!==4||info.nengines<1||info.proto<5||info.pcount>127||info.gcount>127||info.pe0>=info.pcount)throw Error(`Device reports “${info.version}” (protocol ${info.proto}, ${info.ntrk} tracks). This reader needs SLOOP 2.x; other firmware can use manual drum labels.`);
+ if(!/^(?:(?:SLOOP|FELUCCA(?:\s+SLOOP)?)\s+2\.|(?:CLIPPER|FELUCCA\s+CLIPPER)\s+1\.)/i.test(info.version)||info.ntrk!==4||info.nengines<1||info.proto<5||info.pcount>127||info.gcount>127||info.pe0>=info.pcount)throw Error(`Device reports “${info.version}” (protocol ${info.proto}, ${info.ntrk} tracks). This reader needs SLOOP 2.x or Clipper 1.x; other firmware can use manual drum labels.`);
  cache.info=info;cache.names??=new Map();
  // Discover MIDI channel parameters by the labels supplied by this build. No guessed channel 10.
  if(!cache.channelIds){const ids=[];for(let i=0;i<info.gcount;i++){const d=descriptorReply(await request(5,[1,i]));if(d.scope!==1||d.id!==i)throw Error('Mismatched parameter description');const match=/^CH([1-4])$/.exec(d.label);if(match)ids[Number(match[1])-1]=i;}cache.channelIds=ids;}
