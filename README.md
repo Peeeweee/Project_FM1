@@ -10,10 +10,10 @@ Double-click **Start.cmd** in this folder. Python 3.10+ is required; no npm inst
 
 ## Choose a task
 
-- **Home:** three direct paths and optional connection help.
-- **Studio:** live USB MIDI notes and activity, editable note takes, saved note projects, MIDI export, audio recording, waveform trim and WAV export.
+- **Home:** 6 sculptural instrument cards (`Studio`, `Audio & Slicer`, `DX7 Sounds`, `Firmware`, `Blacksmith`, `Backups & QC`), a 3-step Hardware Quick-Start Dock, and a global `Ctrl + K` Quick-Jump command menu.
+- **Studio:** collapsible live MIDI piano & drum pad monitor, multi-track color-coded piano roll, BPM / Grid / MPC Swing groove bar, SMF Type-1 DAW multi-track & stem export, stereo USB audio recording, WAV trimming, and a 16-pad SLOOP sample slicer & ZIP kit exporter.
 - **Firmware:** 30 seed entries and 30 credited local previews; verified package downloads for 27 entries, creator download pages for the other three, saved packages, and optional GitHub release lookup. Browsing/downloading never flashes the FM1.
-- **Backups:** original stock .syx copy plus supported V14/V15 sound capture, a handoff to SLOOP's project/sample backup tool, and a verified local recovery package for a matching reviewed firmware version.
+- **Sounds & Care (`#backup`):** segmented 4-tab workspace for the **DX7 Sound Librarian** (128 auto-loaded factory voices, 32-algorithm SVG visualizer, WebAudio FM audition, 32-slot `.syx` bank assembler), **Backups & Recovery** (stock V14/V15 sound capture & verified recovery packages), **Hardware QC & Rescue** (27-key matrix, CC sweep monitor, USB latency ping & 5-symptom unbrick wizard), and **Switch Firmware**.
 
 ## Minimal layout
 
