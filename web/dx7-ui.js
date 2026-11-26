@@ -488,6 +488,15 @@ export function initDx7Librarian({ container, getOutput, isBusy, notice }) {
 
   renderSlots();
 
+  // Auto-load saved 128 factory sounds silently if present so beginners see live patches immediately
+  fetch('/api/legacy/fm1-backup-2026-11-02.syx').then(res => res.ok ? res.arrayBuffer() : null).then(buf => {
+    if (buf && !loadedVoices.length) {
+      loadedVoices = parseCartridge(new Uint8Array(buf));
+      updateStatus(`Loaded ${loadedVoices.length} factory voices`, true);
+      if (loadedVoices.length > 0) selectVoice(loadedVoices[0]);
+    }
+  }).catch(() => {});
+
   return {
     loadCartridge: loadCartridgeData,
     selectVoice
