@@ -148,15 +148,14 @@ body{font-family:var(--font-body)}
 h2,h3,.task-card h2,.firmware-info h3{font-weight:650;letter-spacing:-.035em}
 .eyebrow,.step-label,.workspace-mark,.task-number,.motion-caption{font-family:var(--font-mono);font-weight:600}
 
-/* A stronger everyday voice throughout the app. */
-body{font-weight:600}
-button,.button,.file-button,input,select,textarea,nav a{font-weight:650}
-label,summary,p,li,small{font-weight:600}
+/* A balanced typographic hierarchy: bold headings, crisp controls, effortless body copy. */
+body{font-weight:450;font-size:15px;line-height:1.6}
+button,.button,.file-button,nav a{font-weight:600}
+input,select,textarea{font-weight:500}
+label,summary{font-weight:600}
+p,li,small{font-weight:400}
 .motion-banner .eyebrow,.motion-caption,.workspace-mark,.step-label,.task-number{font-weight:600}
 .asset strong{font-weight:700}
-
-/* Larger everyday type without changing the display headings. */
-body{font-size:16px}
 .brand{font-size:25px}
 .sidebar nav a{font-size:14px}
 button,.button,.file-button,input,select,textarea{font-size:13px}
