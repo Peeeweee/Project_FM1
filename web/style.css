@@ -156,6 +156,40 @@ label,summary{font-weight:600}
 p,li,small{font-weight:400}
 .motion-banner .eyebrow,.motion-caption,.workspace-mark,.step-label,.task-number{font-weight:600}
 .asset strong{font-weight:700}
+
+/* Sculptural 6-Card Instrument Grid & Procedural Hardware Artworks */
+.task-grid-six{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.task-grid-six .task-art{height:126px;margin:10px 0 14px}
+.task-grid-six .task-card h2{font-size:25px;margin:8px 0 6px}
+.task-grid-six .task-card p{line-height:1.5;color:var(--muted)}
+
+/* 02: 4x4 Tactile Sample Pad Matrix Sculpture */
+.pads-art{display:grid!important;grid-template-columns:repeat(4,20px);gap:6px;align-content:center;justify-content:center}
+.pads-art i{width:20px;height:20px;border-radius:4px;border:1px solid var(--c-bbbbbb);background:var(--c-ffffff);transition:transform .25s,background .25s}
+.pads-art i:nth-child(1),.pads-art i:nth-child(6),.pads-art i:nth-child(11),.pads-art i:nth-child(16){background:var(--c-272727);border-color:var(--c-272727);animation:pad-pulse 2.8s ease-in-out infinite alternate}
+.pads-art i:nth-child(6){animation-delay:-.7s}
+.pads-art i:nth-child(11){animation-delay:-1.4s}
+.pads-art i:nth-child(16){animation-delay:-2.1s}
+.task-card:hover .pads-art i{transform:scale(1.06)}
+
+/* 03: 6-Operator FM Algorithm Sculpture */
+.algo-art{display:grid!important;grid-template-columns:repeat(3,28px);grid-template-rows:repeat(2,28px);gap:12px 14px;align-content:center;justify-content:center}
+.algo-art i{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--c-888888);background:var(--c-ffffff);position:relative;animation:algo-float 4s ease-in-out infinite alternate}
+.algo-art i:nth-child(n+4){background:var(--c-272727);border-color:var(--c-272727)}
+.algo-art i:nth-child(1)::after,.algo-art i:nth-child(2)::after,.algo-art i:nth-child(3)::after{content:"";position:absolute;left:50%;bottom:-13px;width:1.5px;height:12px;background:var(--c-888888);transform:translateX(-50%)}
+.algo-art i:nth-child(2){animation-delay:-1.2s}
+.algo-art i:nth-child(3){animation-delay:-2.4s}
+
+/* 05: Blacksmith 3x3 Pixel Synth Matrix Sculpture */
+.matrix-art{display:grid!important;grid-template-columns:repeat(3,24px);gap:7px;align-content:center;justify-content:center;transform:rotate(-6deg);transition:transform .35s ease}
+.matrix-art i{width:24px;height:24px;border-radius:5px;border:1px solid var(--c-bbbbbb);background:var(--c-ffffff)}
+.matrix-art i:nth-child(odd){background:var(--c-272727);border-color:var(--c-272727);animation:pad-pulse 3.2s ease-in-out infinite alternate}
+.matrix-art i:nth-child(5){transform:scale(1.12)}
+.task-card:hover .matrix-art{transform:rotate(0deg) scale(1.05)}
+
+@keyframes pad-pulse{0%{opacity:.45;transform:scale(.92)}100%{opacity:1;transform:scale(1.04)}}
+@keyframes algo-float{0%{transform:translateY(-2px)}100%{transform:translateY(2px)}}
+body[data-motion-paused=true] :is(.pads-art,.algo-art,.matrix-art) i{animation-play-state:paused!important}
 .brand{font-size:25px}
 .sidebar nav a{font-size:14px}
 button,.button,.file-button,input,select,textarea{font-size:13px}
